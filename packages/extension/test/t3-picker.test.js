@@ -41,18 +41,33 @@ async function openPicker({ pending = 2, threads = { connected: true, scope: 'ht
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-test('one click sends all pending work to the thread remembered for this project', async () => {
+test('the picker always asks, preselecting the remembered thread', async () => {
   const { root, calls } = await openPicker({
     threads: { connected: true, scope: 'http://localhost:3000/*', threads: THREADS, lastThreadId: 'thread-other' },
   });
 
-  assert.deepEqual(calls.sends, ['thread-other']);
+  assert.deepEqual(calls.sends, []);
   const panel = root.querySelector('.waypoint-t3-panel');
-  assert.match(panel.textContent, /Asked “Fix auth refresh” to read 2 pending annotations/);
-  assert.equal(panel.querySelector('input[type="radio"]'), null);
-
-  panel.querySelector('.waypoint-t3-change').click();
   assert.equal(panel.querySelector('input:checked').value, 'thread-other');
+
+  panel.querySelector('.waypoint-t3-send').click();
+  await settle();
+  assert.deepEqual(calls.sends, ['thread-other']);
+  assert.match(panel.textContent, /Asked “Fix auth refresh” to read 2 pending annotations/);
+});
+
+test('a settled thread is never preselected, even when remembered', async () => {
+  const threads = [
+    { threadId: 'thread-done', title: 'Finished work', projectTitle: 'Site', status: 'completed', suggested: true, settled: true },
+    ...THREADS,
+  ];
+  const { root } = await openPicker({
+    threads: { connected: true, scope: 'http://localhost:3000/*', threads, lastThreadId: 'thread-done' },
+  });
+
+  const panel = root.querySelector('.waypoint-t3-panel');
+  assert.equal(panel.querySelector('input:checked').value, 'thread-site');
+  assert.match(panel.querySelector('.is-settled').textContent, /settled/);
 });
 
 test('without a remembered thread, the picker preselects the page project and sends on confirm', async () => {

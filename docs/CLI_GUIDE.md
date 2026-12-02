@@ -261,7 +261,7 @@ waypoint t3 login --url http://127.0.0.1:3773/mcp
 
 T3 opens its sign-in page. Choose a permission level that covers the threads you will nudge: a supervised grant cannot send into a full-access thread. The grant is saved privately under `~/.logbook-waypoint/t3/` and takes effect without restarting the server. `waypoint t3 status` shows the connection and `waypoint t3 logout` forgets it.
 
-Turn on **Settings → Send to T3 Code** to add the toolbar button. The first click lists recent T3 threads, with threads from the T3 project that owns the page first: a local file inside the project folder, or a dev server whose port matches the project's preview URL. After that, one click sends to the thread you used last for that project, and **Change thread** picks another. Waypoint syncs, then queues one message into the thread:
+Turn on **Settings → Send to T3 Code** to add the toolbar button. Each click lists recent T3 threads so you confirm where the work goes. Open threads come before settled ones, and within each group threads from the T3 project that owns the page come first: a local file inside the project folder, or a dev server whose port matches the project's preview URL. The thread you used last for that project is preselected unless it has settled. Waypoint syncs, then queues one message into the thread:
 
 ```text
 Waypoint: annotations are ready for <scope>. Use the waypoint skill to read them (`waypoint read <scope>`) and work through them.

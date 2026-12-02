@@ -50,9 +50,9 @@ var WaypointT3Picker = (() => {
   }
 
   function renderThread(thread, checked) {
-    const meta = [thread.projectTitle, thread.status].filter(Boolean).join(' · ');
+    const meta = [thread.projectTitle, thread.settled ? 'settled' : thread.status].filter(Boolean).join(' · ');
     return `
-      <label class="waypoint-t3-thread">
+      <label class="waypoint-t3-thread${thread.settled ? ' is-settled' : ''}">
         <input type="radio" name="waypoint-t3-thread" value="${escapeHTML(thread.threadId)}" ${checked ? 'checked' : ''}>
         <span class="waypoint-t3-thread-copy">
           <strong>${escapeHTML(thread.title)}</strong>
@@ -70,11 +70,9 @@ var WaypointT3Picker = (() => {
       <p class="waypoint-t3-sent" role="status">Asked “${escapeHTML(title)}” to read ${pendingCount} pending ${noun}.</p>
       <p>It runs after any turn already in progress.</p>
       <div class="waypoint-t3-actions">
-        <button class="waypoint-t3-change" type="button">Change thread</button>
         <button class="waypoint-t3-done" type="button">Done</button>
       </div>
     `);
-    panel.querySelector('.waypoint-t3-change').addEventListener('click', () => renderPicker(result, pendingCount, threadId));
     panel.querySelector('.waypoint-t3-done').addEventListener('click', () => close());
     panel.querySelector('.waypoint-t3-done').focus();
   }
@@ -92,8 +90,14 @@ var WaypointT3Picker = (() => {
     }
   }
 
-  function renderPicker(result, pendingCount, preselected = result.lastThreadId) {
-    const initial = preselected ?? (result.threads[0]?.suggested ? result.threads[0].threadId : null);
+  function initialThreadId(threads, lastThreadId) {
+    const open = threads.filter(thread => !thread.settled);
+    if (open.some(thread => thread.threadId === lastThreadId)) return lastThreadId;
+    return open.find(thread => thread.suggested)?.threadId ?? null;
+  }
+
+  function renderPicker(result, pendingCount) {
+    const initial = initialThreadId(result.threads, result.lastThreadId);
     renderMessage(`
       <p>Ask a thread to read <code>${escapeHTML(result.scope)}</code>.</p>
       <div class="waypoint-t3-threads" role="radiogroup" aria-label="T3 threads">
@@ -158,14 +162,6 @@ var WaypointT3Picker = (() => {
       if (!result.connected) return renderNotConnected();
       if (!result.threads.length) {
         renderMessage('<p>No T3 threads yet. Start one in T3 Code, then try again.</p>');
-        return;
-      }
-      if (result.lastThreadId) {
-        renderMessage('<p>Sending…</p>');
-        await send(result, result.lastThreadId, pendingCount, message => {
-          renderPicker(result, pendingCount);
-          panel.querySelector('.waypoint-t3-feedback').textContent = message;
-        });
         return;
       }
       renderPicker(result, pendingCount);

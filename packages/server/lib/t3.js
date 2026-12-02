@@ -98,8 +98,13 @@ export function rankThreads(pageUrl, threads, projects) {
       projectTitle: projectTitles.get(thread.projectId) ?? null,
       updatedAt: thread.updatedAt,
       suggested: suggestedProjects.has(thread.projectId),
+      settled: thread.settled === true,
     }))
-    .sort((left, right) => Number(right.suggested) - Number(left.suggested) || byRecency(left, right))
+    .sort((left, right) => (
+      Number(left.settled) - Number(right.settled)
+      || Number(right.suggested) - Number(left.suggested)
+      || byRecency(left, right)
+    ))
     .slice(0, MAX_THREADS);
 }
 

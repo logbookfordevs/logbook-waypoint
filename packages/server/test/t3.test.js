@@ -61,6 +61,20 @@ test('threads from the project that owns the page come first, then the rest by r
   assert.equal(siblingFolder.some(thread => thread.suggested), false);
 });
 
+test('settled threads stay listed but rank below every open thread', () => {
+  const threads = [
+    { threadId: 'site-settled', projectId: 'site', title: 'Old site work', settled: true, updatedAt: '2026-12-02T12:00:00Z' },
+    { threadId: 'other-open', projectId: 'app', title: 'App', updatedAt: '2026-11-01T00:00:00Z' },
+    { threadId: 'site-open', projectId: 'site', title: 'Site', updatedAt: '2026-11-02T00:00:00Z' },
+  ];
+  const ranked = rankThreads('file:///Users/me/site/index.html', threads, PROJECTS);
+  assert.deepEqual(ranked.map(thread => [thread.threadId, thread.suggested, thread.settled]), [
+    ['site-open', true, false],
+    ['other-open', false, false],
+    ['site-settled', true, true],
+  ]);
+});
+
 test('T3 endpoints must be the MCP URL over HTTPS or loopback HTTP', () => {
   assert.equal(t3Endpoint('http://127.0.0.1:3773/mcp').href, 'http://127.0.0.1:3773/mcp');
   assert.throws(() => t3Endpoint('http://example.com/mcp'), /HTTPS/);

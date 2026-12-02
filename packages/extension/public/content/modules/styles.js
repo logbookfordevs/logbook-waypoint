@@ -1416,6 +1416,7 @@ input, textarea { caret-color: var(--waypoint-selection); }
 }
 
 .waypoint-t3-thread:hover, .waypoint-t3-thread:has(input:checked) { background: var(--waypoint-surface-3); }
+.waypoint-t3-thread.is-settled .waypoint-t3-thread-copy strong { color: var(--waypoint-text-secondary); }
 .waypoint-t3-thread input { margin: 0; accent-color: var(--waypoint-accent-ink); }
 .waypoint-t3-thread-copy { display: grid; min-width: 0; }
 .waypoint-t3-thread-copy strong { overflow: hidden; color: var(--waypoint-text-primary); font-size: var(--waypoint-type-support); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
