@@ -197,10 +197,29 @@ async function connectedRpc(endpoint, accessToken) {
 }
 
 export class T3Connection {
-  constructor({ directory, connect = connectedRpc } = {}) {
+  constructor({ directory, connect = connectedRpc, fetchImpl = fetch } = {}) {
     this.directory = directory;
     this.file = path.join(directory, 'connection.json');
     this.connect = connect;
+    this.fetch = fetchImpl;
+  }
+
+  async revoke(credentials) {
+    const endpoint = new URL(credentials.endpoint);
+    const issuer = credentials.tokens?.issuer || credentials.client?.issuer || endpoint.origin;
+    const metadataResponse = await this.fetch(new URL('/.well-known/oauth-authorization-server', issuer));
+    if (!metadataResponse.ok) throw new Error(`T3 returned ${metadataResponse.status} for its OAuth metadata`);
+    const { revocation_endpoint: revocationEndpoint } = await metadataResponse.json();
+    if (!revocationEndpoint) throw new Error('This T3 environment does not support revoking sign-ins');
+
+    const body = new URLSearchParams({ token: credentials.tokens.access_token, token_type_hint: 'access_token' });
+    if (credentials.client?.client_id) body.set('client_id', credentials.client.client_id);
+    const response = await this.fetch(revocationEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    });
+    if (!response.ok) throw new Error(`T3 refused the revocation (${response.status})`);
   }
 
   read() {
@@ -221,8 +240,12 @@ export class T3Connection {
     privateWrite(this.file, credentials);
   }
 
-  logout() {
+  async logout({ localOnly = false } = {}) {
+    const saved = this.read();
+    if (!saved) return { revoked: false, removed: false };
+    if (!localOnly) await this.revoke(saved);
     rmSync(this.file, { force: true });
+    return { revoked: !localOnly, removed: true };
   }
 
   async withRpc(operation) {
@@ -276,6 +299,7 @@ export class T3Connection {
 
   async login(endpointValue, openAuthorization, { timeoutMs = 300_000 } = {}) {
     const endpoint = t3Endpoint(endpointValue);
+    const previous = this.read();
     let provider;
     let transport;
     let used = false;
@@ -324,8 +348,13 @@ export class T3Connection {
         if (!(error instanceof UnauthorizedError)) throw error;
         await completed;
       }
-      if (!this.read()) throw new Error('T3 did not return an OAuth grant.');
-      return this.status();
+      const current = this.read();
+      if (!current) throw new Error('T3 did not return an OAuth grant.');
+      let previousRevoked = null;
+      if (previous && previous.tokens.access_token !== current.tokens.access_token) {
+        previousRevoked = await this.revoke(previous).then(() => true, () => false);
+      }
+      return { ...this.status(), previousRevoked };
     } finally {
       clearTimeout(timer);
       callback.close();

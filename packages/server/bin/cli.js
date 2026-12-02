@@ -282,11 +282,13 @@ t3Command
   .action(async options => {
     const connection = new T3Connection({ directory: join(CONFIG_DIR, 't3') });
     try {
-      await connection.login(options.url, url => {
+      const result = await connection.login(options.url, url => {
         console.error(`Authorize Waypoint in T3: ${url.href}`);
         openInBrowser(url.href);
       });
       console.log(chalk.green('✅ Waypoint is connected to T3 Code.'));
+      if (result.previousRevoked === true) console.log(chalk.gray('   Revoked the previous T3 sign-in.'));
+      if (result.previousRevoked === false) console.log(chalk.yellow('   Could not revoke the previous T3 sign-in; remove it in T3 if it is still listed.'));
       console.log(chalk.gray('   Turn on Settings → Send to T3 Code in the extension, then use the toolbar button.'));
     } catch (error) {
       console.error(chalk.red(`T3 login failed: ${error.message}`));
@@ -304,10 +306,20 @@ t3Command
 
 t3Command
   .command('logout')
-  .description('Forget the saved T3 Code authorization')
-  .action(() => {
-    new T3Connection({ directory: join(CONFIG_DIR, 't3') }).logout();
-    console.log('Disconnected from T3 Code.');
+  .description('Revoke the T3 Code sign-in and forget it on this computer')
+  .option('--local-only', 'Forget the sign-in here without asking T3 to revoke it')
+  .action(async options => {
+    const connection = new T3Connection({ directory: join(CONFIG_DIR, 't3') });
+    try {
+      const result = await connection.logout({ localOnly: options.localOnly === true });
+      if (!result.removed) console.log('Not connected to T3 Code.');
+      else if (result.revoked) console.log('Revoked the T3 sign-in and disconnected.');
+      else console.log('Disconnected here. The sign-in may still be active in T3.');
+    } catch (error) {
+      console.error(chalk.red(`Could not revoke the T3 sign-in: ${error.message}`));
+      console.error(chalk.gray('   The sign-in is still saved so you can retry. Use --local-only to forget it anyway.'));
+      process.exitCode = 1;
+    }
   });
 
 await program.parseAsync(process.argv);

@@ -259,7 +259,7 @@ Connect once per T3 environment. In T3 Settings → Connections, copy the MCP UR
 waypoint t3 login --url http://127.0.0.1:3773/mcp
 ```
 
-T3 opens its sign-in page. Choose a permission level at least as high as the threads you will nudge: most agent threads run in full access, and a lower grant (such as auto or supervised) cannot send into them. The picker marks full-access threads, and a refused send explains how to sign in again. The grant is saved privately under `~/.logbook-waypoint/t3/` and takes effect without restarting the server. `waypoint t3 status` shows the connection and `waypoint t3 logout` forgets it.
+T3 opens its sign-in page. Choose a permission level at least as high as the threads you will nudge: most agent threads run in full access, and a lower grant (such as auto or supervised) cannot send into them. The picker marks full-access threads, and a refused send explains how to sign in again. The grant is saved privately under `~/.logbook-waypoint/t3/` and takes effect without restarting the server. `waypoint t3 status` shows the connection. `waypoint t3 logout` revokes the sign-in in T3 and then forgets it here; add `--local-only` to forget it without contacting T3. Signing in again revokes the previous sign-in once the new one succeeds.
 
 Turn on **Settings → Send to T3 Code** to add the toolbar button. Each click lists recent T3 threads so you confirm where the work goes. Open threads come before settled ones, and within each group threads from the T3 project that owns the page come first: a local file inside the project folder, or a dev server whose port matches the project's preview URL. The thread you used last for that project is preselected unless it has settled. Waypoint syncs, then queues one message into the thread:
 

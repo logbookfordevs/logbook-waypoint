@@ -120,7 +120,7 @@ test('nudges refuse bad input before calling T3, and need a saved connection', a
     await assert.rejects(connection.nudge({ threadId: 'thread-site', pageUrl: 'http://localhost:3000/', requestId: 'x' }), /request ID/);
     assert.deepEqual(calls, []);
 
-    connection.logout();
+    await connection.logout({ localOnly: true });
     assert.deepEqual(connection.status(), { connected: false, endpoint: null });
   } finally {
     await cleanup();
@@ -190,4 +190,50 @@ test('a thread above the grant\'s access level explains how to fix it', async ()
 test('thread suggestions flag full-access threads', () => {
   const [thread] = rankThreads('http://localhost:3000/', [{ threadId: 't1', projectId: 'x', runtimeMode: 'full-access' }], []);
   assert.equal(thread.fullAccess, true);
+});
+
+async function revocableConnection(revocationStatus = 200) {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'waypoint-t3-'));
+  const requests = [];
+  const connection = new T3Connection({
+    directory,
+    fetchImpl: async (url, options = {}) => {
+      requests.push({ url: String(url), method: options.method ?? 'GET', body: options.body ? String(options.body) : null });
+      if (String(url).endsWith('/.well-known/oauth-authorization-server')) {
+        return { ok: true, status: 200, json: async () => ({ revocation_endpoint: 'http://127.0.0.1:3773/oauth/mcp/revoke' }) };
+      }
+      return { ok: revocationStatus < 400, status: revocationStatus, json: async () => ({}) };
+    },
+  });
+  connection.save({
+    endpoint: 'http://127.0.0.1:3773/mcp',
+    client: { client_id: 'client-1', issuer: 'http://127.0.0.1:3773' },
+    tokens: { access_token: 'secret', token_type: 'bearer', issuer: 'http://127.0.0.1:3773' },
+  });
+  return { connection, requests, cleanup: () => rm(directory, { recursive: true, force: true }) };
+}
+
+test('logout revokes the sign-in in T3 before forgetting it', async () => {
+  const { connection, requests, cleanup } = await revocableConnection();
+  try {
+    assert.deepEqual(await connection.logout(), { revoked: true, removed: true });
+    assert.deepEqual(requests.map(request => [request.method, request.url]), [
+      ['GET', 'http://127.0.0.1:3773/.well-known/oauth-authorization-server'],
+      ['POST', 'http://127.0.0.1:3773/oauth/mcp/revoke'],
+    ]);
+    assert.equal(requests[1].body, 'token=secret&token_type_hint=access_token&client_id=client-1');
+    assert.equal(connection.status().connected, false);
+  } finally {
+    await cleanup();
+  }
+});
+
+test('a refused revocation keeps the sign-in so it can be retried', async () => {
+  const { connection, cleanup } = await revocableConnection(500);
+  try {
+    await assert.rejects(connection.logout(), /refused the revocation/);
+    assert.equal(connection.status().connected, true);
+  } finally {
+    await cleanup();
+  }
 });
