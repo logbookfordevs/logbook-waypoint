@@ -3,10 +3,16 @@ export function isAllowedHostHeader(value) {
     && /^(localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/.test(value);
 }
 
+const EXTENSION_ORIGIN = /^chrome-extension:\/\/[a-p]{32}$/;
+
+export function isExtensionOrigin(value) {
+  return typeof value === 'string' && EXTENSION_ORIGIN.test(value);
+}
+
 export function isAllowedBrowserOrigin(value) {
   if (!value) return true;
 
-  if (/^chrome-extension:\/\/[a-p]{32}$/.test(value)) {
+  if (isExtensionOrigin(value)) {
     return true;
   }
 

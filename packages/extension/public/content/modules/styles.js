@@ -1360,6 +1360,75 @@ input, textarea { caret-color: var(--waypoint-selection); }
 .waypoint-queue-sync-now:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 2px; }
 .waypoint-queue-sync-now:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.waypoint-queue-sync-actions { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+
+.waypoint-queue-t3-open {
+  min-height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--waypoint-text-primary);
+  font-size: var(--waypoint-type-meta);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.waypoint-queue-t3-open:hover, .waypoint-queue-t3-open[aria-expanded="true"] { background: var(--waypoint-surface-3); }
+.waypoint-queue-t3-open:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 2px; }
+
+.waypoint-queue-t3 {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px 16px;
+  border-bottom: 1px solid var(--waypoint-outline);
+  background: var(--waypoint-surface-1);
+  color: var(--waypoint-text-secondary);
+  font-size: var(--waypoint-type-meta);
+  line-height: 1.45;
+}
+
+.waypoint-queue-t3[hidden] { display: none; }
+.waypoint-queue-t3-note { margin: 0; }
+.waypoint-queue-t3-note code, .waypoint-queue-t3-command { font-family: var(--waypoint-font-mono); color: var(--waypoint-text-primary); overflow-wrap: anywhere; }
+.waypoint-queue-t3-command { display: block; padding: 7px 9px; border-radius: 7px; background: var(--waypoint-surface-3); user-select: all; }
+.waypoint-queue-t3-threads { display: grid; gap: 2px; max-height: 196px; overflow-y: auto; margin: 0 -6px; }
+
+.waypoint-queue-t3-thread {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.waypoint-queue-t3-thread:hover, .waypoint-queue-t3-thread:has(input:checked) { background: var(--waypoint-surface-3); }
+.waypoint-queue-t3-thread input { margin: 0; accent-color: var(--waypoint-accent-ink); }
+.waypoint-queue-t3-thread-copy { display: grid; min-width: 0; }
+.waypoint-queue-t3-thread-copy strong { overflow: hidden; color: var(--waypoint-text-primary); font-size: var(--waypoint-type-support); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.waypoint-queue-t3-thread-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.waypoint-queue-t3-badge { padding: 2px 7px; border-radius: var(--waypoint-radius-full); background: var(--waypoint-selection); color: var(--waypoint-on-selection); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.waypoint-queue-t3-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.waypoint-queue-t3-feedback { flex: 1; min-width: 0; color: var(--waypoint-text-primary); }
+
+.waypoint-queue-t3-send {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--waypoint-accent);
+  color: var(--waypoint-on-accent);
+  font-size: var(--waypoint-type-support);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.waypoint-queue-t3-send:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 2px; }
+.waypoint-queue-t3-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
 .waypoint-queue-views {
   display: grid;
   grid-template-columns: 1fr 1fr;

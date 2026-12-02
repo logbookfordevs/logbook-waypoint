@@ -64,6 +64,8 @@ Reading, inspection, screenshots, attachments, and export are side-effect-free: 
 
 Waypoint does not push new work to the agent. After annotating, ask the agent to read Waypoint, for example “Read my Waypoint annotations and implement them.” The agent then runs `waypoint read <url>`.
 
+In T3 Code, the extension can send that request for you. **Send to T3** queues a short message naming the project scope into a thread you pick. The message carries no Annotation content, so the agent still reads the work with `waypoint read`. See [Nudge a T3 Code thread](#nudge-a-t3-code-thread).
+
 Variant cancellation is also detected by reading. An Annotation that previously had an unresolved Variant Set and is now Pending without `variant_request` means the user cancelled the comparison. That is a user decision, not lost work.
 
 ## Start with a compact Survey
@@ -248,6 +250,24 @@ JSON
 Use `variants replace` when generated candidates need revision. Replacement validates the complete new set before swapping it in, preserves the original pre-comparison presentation, and leaves the old set unchanged on failure. `variants cancel` ends comparison and requires a newly authored Variant Intent before another set can begin.
 
 Candidate generation and source edits belong to the coding agent. Structural alternatives may use temporary source Scaffold written in the project's styling system, such as Tailwind classes or styled-components, with each candidate's scoped CSS only selecting which candidate is visible. Waypoint owns the stored set and the Keep or Cancel decision; the coding agent removes temporary source and comparison logic before completing the work. The application should not add an independent variant selector.
+
+## Nudge a T3 Code thread
+
+Connect once per T3 environment. In T3 Settings → Connections, copy the MCP URL, then run:
+
+```bash
+waypoint t3 login --url http://127.0.0.1:3773/mcp
+```
+
+T3 opens its sign-in page. Choose a permission level that covers the threads you will nudge: a supervised grant cannot send into a full-access thread. The grant is saved privately under `~/.logbook-waypoint/t3/` and takes effect without restarting the server. `waypoint t3 status` shows the connection and `waypoint t3 logout` forgets it.
+
+In the Queue, **Send to T3** lists recent T3 threads. Threads from the T3 project that owns the page come first: a local file inside the project folder, or a dev server whose port matches the project's preview URL. Waypoint syncs, then queues one message into the chosen thread:
+
+```text
+Waypoint: annotations are ready for <scope>. Use the waypoint skill to read them (`waypoint read <scope>`) and work through them.
+```
+
+It never steers or interrupts a running turn, and it remembers the chosen thread for that scope. Only the extension can call these routes; local web pages cannot.
 
 ## Related contracts
 

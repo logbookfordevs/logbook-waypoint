@@ -15,6 +15,7 @@ importScripts('queue-sync.js');
 importScripts('site-access.js');
 importScripts('source-identity-probe.js');
 importScripts('action-controller.js');
+importScripts('t3-nudge.js');
 importScripts('variant-errors.js');
 importScripts('variant-policy.js');
 
@@ -28,6 +29,12 @@ const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image
 class WaypointAnnotationsBackground {
   constructor() {
     this.apiServerUrl = 'http://127.0.0.1:3846'; // Updated to match external server
+    this.t3 = WaypointT3Nudge.create({
+      serverUrl: () => this.apiServerUrl,
+      storage: chrome.storage.local,
+      syncAnnotations: () => this.syncAutomatically(),
+      randomId: () => crypto.randomUUID().replaceAll('-', ''),
+    });
     this.apiConnected = false;
     this._storageQueue = Promise.resolve(); // Serializes chrome.storage read-modify-write ops
     this._syncCyclePromise = null;
@@ -280,6 +287,18 @@ class WaypointAnnotationsBackground {
 
         case 'importAnnotations':
           this.importAnnotations(request.annotations)
+            .then(result => sendResponse({ success: true, ...result }))
+            .catch(error => sendResponse({ success: false, error: error.message }));
+          break;
+
+        case 't3Threads':
+          this.t3.threads(sender?.tab?.url)
+            .then(result => sendResponse({ success: true, ...result }))
+            .catch(error => sendResponse({ success: false, error: error.message }));
+          break;
+
+        case 't3Nudge':
+          this.t3.send(sender?.tab?.url, request.threadId)
             .then(result => sendResponse({ success: true, ...result }))
             .catch(error => sendResponse({ success: false, error: error.message }));
           break;

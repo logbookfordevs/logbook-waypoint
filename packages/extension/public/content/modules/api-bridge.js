@@ -121,6 +121,18 @@ var WaypointAPI = (() => {
     return response.status;
   }
 
+  async function getT3Threads() {
+    const response = await chrome.runtime.sendMessage({ action: 't3Threads' });
+    if (!response?.success) throw new Error(response?.error || 'Could not reach T3 Code');
+    return response;
+  }
+
+  async function sendToT3(threadId) {
+    const response = await chrome.runtime.sendMessage({ action: 't3Nudge', threadId });
+    if (!response?.success) throw new Error(response?.error || 'Could not send to T3 Code');
+    return response;
+  }
+
   async function getDataHealthSummary() {
     const response = await chrome.runtime.sendMessage({ action: 'getDataHealthSummary' });
     if (!response?.success || !response.summary) {
@@ -543,6 +555,8 @@ var WaypointAPI = (() => {
     getDataManagerSnapshot,
     deleteDataSelection,
     isFileProtocol,
+    getT3Threads,
+    sendToT3,
     requestOptionalSitePermission,
     hasCurrentSiteAccess,
     loadAnnotations,
