@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Next Release
 
+## [0.3.1] - 2026-12-02
+
 ### Added
 - **Send to T3** asks a T3 Code thread to read every pending annotation in the project, like typing “check my Waypoint” in the chat. Connect once with `waypoint t3 login --url <MCP URL>` and turn on **Settings → Send to T3 Code** for the toolbar button. Each send asks which thread to use, preselecting your last open thread for that project or the page's T3 project; settled threads are listed last. Waypoint queues a short message after any running turn, and the agent reads the work through the `waypoint` skill as usual.
 - Agents can read and work on Annotations made on HTML files opened from disk. `waypoint read` and the `--url` scopes accept `file://` URLs: a file for one Page, or a directory ending in `/*`. Exact-ID reads include local file Annotations too.
