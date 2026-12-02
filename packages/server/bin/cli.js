@@ -13,6 +13,7 @@ import { skillUpdateRetryCommand, updateInstallation } from '../lib/update.js';
 import { AGENT_HELP, registerAgentCommands } from '../lib/cli-agent.js';
 import { removeLegacyMcpRegistration } from '../lib/legacy-mcp.js';
 import { PRODUCT_IDENTITY } from '../lib/product-identity.js';
+import { T3Connection } from '../lib/t3.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -257,6 +258,66 @@ program
       }
     } catch (error) {
       console.error(chalk.red(error.message));
+      process.exitCode = 1;
+    }
+  });
+
+function openInBrowser(url) {
+  const [command, args] = process.platform === 'darwin'
+    ? ['open', [url]]
+    : process.platform === 'win32'
+      ? ['cmd', ['/c', 'start', '', url]]
+      : ['xdg-open', [url]];
+  spawn(command, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
+const t3Command = program
+  .command('t3')
+  .description('Connect Waypoint to T3 Code so the extension can nudge a T3 thread');
+
+t3Command
+  .command('login')
+  .description('Authorize Waypoint with a T3 Code environment (one time)')
+  .requiredOption('--url <mcp-url>', 'MCP URL from T3 Settings → Connections, e.g. http://127.0.0.1:3773/mcp')
+  .action(async options => {
+    const connection = new T3Connection({ directory: join(CONFIG_DIR, 't3') });
+    try {
+      const result = await connection.login(options.url, url => {
+        console.error(`Authorize Waypoint in T3: ${url.href}`);
+        openInBrowser(url.href);
+      });
+      console.log(chalk.green('✅ Waypoint is connected to T3 Code.'));
+      if (result.previousRevoked === true) console.log(chalk.gray('   Revoked the previous T3 sign-in.'));
+      if (result.previousRevoked === false) console.log(chalk.yellow('   Could not revoke the previous T3 sign-in; remove it in T3 if it is still listed.'));
+      console.log(chalk.gray('   Turn on Settings → Send to T3 Code in the extension, then use the toolbar button.'));
+    } catch (error) {
+      console.error(chalk.red(`T3 login failed: ${error.message}`));
+      process.exitCode = 1;
+    }
+  });
+
+t3Command
+  .command('status')
+  .description('Show whether Waypoint is connected to T3 Code')
+  .action(() => {
+    const status = new T3Connection({ directory: join(CONFIG_DIR, 't3') }).status();
+    console.log(status.connected ? `Connected to ${status.endpoint}` : 'Not connected. Run: waypoint t3 login --url <mcp-url>');
+  });
+
+t3Command
+  .command('logout')
+  .description('Revoke the T3 Code sign-in and forget it on this computer')
+  .option('--local-only', 'Forget the sign-in here without asking T3 to revoke it')
+  .action(async options => {
+    const connection = new T3Connection({ directory: join(CONFIG_DIR, 't3') });
+    try {
+      const result = await connection.logout({ localOnly: options.localOnly === true });
+      if (!result.removed) console.log('Not connected to T3 Code.');
+      else if (result.revoked) console.log('Revoked the T3 sign-in and disconnected.');
+      else console.log('Disconnected here. The sign-in may still be active in T3.');
+    } catch (error) {
+      console.error(chalk.red(`Could not revoke the T3 sign-in: ${error.message}`));
+      console.error(chalk.gray('   The sign-in is still saved so you can retry. Use --local-only to forget it anyway.'));
       process.exitCode = 1;
     }
   });

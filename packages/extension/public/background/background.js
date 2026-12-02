@@ -15,17 +15,26 @@ importScripts('queue-sync.js');
 importScripts('site-access.js');
 importScripts('source-identity-probe.js');
 importScripts('action-controller.js');
+importScripts('t3-nudge.js');
 importScripts('variant-errors.js');
 importScripts('variant-policy.js');
 
 const MAX_IMAGE_ATTACHMENT_BYTES = 1024 * 1024;
 const MAX_IMAGE_ATTACHMENT_DATA_URL_LENGTH = 1_400_000;
 const MAX_IMAGE_ATTACHMENTS = 3;
+// file: pages report the opaque origin "null"; local files share it as one sync scope.
+const LOCAL_FILE_ORIGIN = 'null';
 const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 
 class WaypointAnnotationsBackground {
   constructor() {
     this.apiServerUrl = 'http://127.0.0.1:3846'; // Updated to match external server
+    this.t3 = WaypointT3Nudge.create({
+      serverUrl: () => this.apiServerUrl,
+      storage: chrome.storage.local,
+      syncAnnotations: () => this.syncAutomatically(),
+      randomId: () => crypto.randomUUID().replaceAll('-', ''),
+    });
     this.apiConnected = false;
     this._storageQueue = Promise.resolve(); // Serializes chrome.storage read-modify-write ops
     this._syncCyclePromise = null;
@@ -278,6 +287,18 @@ class WaypointAnnotationsBackground {
 
         case 'importAnnotations':
           this.importAnnotations(request.annotations)
+            .then(result => sendResponse({ success: true, ...result }))
+            .catch(error => sendResponse({ success: false, error: error.message }));
+          break;
+
+        case 't3Threads':
+          this.t3.threads(sender?.tab?.url)
+            .then(result => sendResponse({ success: true, ...result }))
+            .catch(error => sendResponse({ success: false, error: error.message }));
+          break;
+
+        case 't3Nudge':
+          this.t3.send(sender?.tab?.url, request.threadId)
             .then(result => sendResponse({ success: true, ...result }))
             .catch(error => sendResponse({ success: false, error: error.message }));
           break;
@@ -1025,6 +1046,7 @@ class WaypointAnnotationsBackground {
   }
 
   async assertSyncOrigin(origin) {
+    if (origin === LOCAL_FILE_ORIGIN) return origin;
     const parsed = new URL(origin);
     const supported = this.isLocalhostUrl(origin) || await this.isEnabledSite(origin);
     if (parsed.origin !== origin || !supported) {
@@ -1456,6 +1478,7 @@ class WaypointAnnotationsBackground {
           'content/modules/variant-picker.js',
           'content/modules/annotation-popover.js',
           'content/modules/queue-panel.js',
+          'content/modules/t3-picker.js',
           'content/modules/journal-geometry.js',
           'content/modules/journal-mode.js',
           'content/modules/floating-toolbar.js',

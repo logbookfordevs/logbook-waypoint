@@ -8,8 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Next Release
 
 ### Added
+- **Send to T3** asks a T3 Code thread to read every pending annotation in the project, like typing “check my Waypoint” in the chat. Connect once with `waypoint t3 login --url <MCP URL>` and turn on **Settings → Send to T3 Code** for the toolbar button. Each send asks which thread to use, preselecting your last open thread for that project or the page's T3 project; settled threads are listed last. Waypoint queues a short message after any running turn, and the agent reads the work through the `waypoint` skill as usual.
 - Agents can read and work on Annotations made on HTML files opened from disk. `waypoint read` and the `--url` scopes accept `file://` URLs: a file for one Page, or a directory ending in `/*`. Exact-ID reads include local file Annotations too.
 - The Waypoint popup explains how to turn on **Allow access to file URLs** when Chrome is blocking a local file, instead of offering a reload that cannot help.
+
+### Fixed
+- **Sync now** works on local HTML files.
 
 ### Changed
 - The curl installer and GitHub-channel `waypoint update` now install the Waypoint skill from the GitHub repository instead of the copy inside the release archive, matching npm updates. Skill fixes no longer need a new CLI release.

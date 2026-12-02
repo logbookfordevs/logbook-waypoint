@@ -21,6 +21,7 @@ function createHarness(annotations, {
   syncNow = async () => ({ connected: true, pending_count: 0 }),
   dataHealthSummary = { project_count: 0, annotation_count: 0, old_pending_count: 0, cleanup_candidate_count: 0, review_count: 0 },
   dataManagerSnapshot = { summary: dataHealthSummary, projects: [] },
+  t3Enabled = false,
 } = {}) {
   const { window } = parseHTML('<html><body><div id="root"></div><button id="target">Target</button></body></html>');
   window.innerHeight = 900;
@@ -80,6 +81,7 @@ function createHarness(annotations, {
   context.WaypointAPI = {
     getToolbarCollapsed: async () => false,
     getClearOnCopy: async () => false,
+    getT3Enabled: async () => t3Enabled,
     getScreenshotEnabled: async () => true,
     getShowDesignActions: async () => true,
     getBadgeColor: async () => '#4b5563',
@@ -889,4 +891,14 @@ test('Queue closes when the user clicks outside it', async () => {
   context.document.body.dispatchEvent(new context.window.Event('click', { bubbles: true }));
 
   assert.equal(root.querySelector('.waypoint-queue-panel'), null);
+});
+
+test('Send to T3 stays off the toolbar until the setting turns it on', async () => {
+  const hidden = await openQueue([]);
+  assert.equal(hidden.root.querySelector('.waypoint-tb-t3').hasAttribute('hidden'), true);
+
+  const shown = await openQueue([], { t3Enabled: true });
+  const button = shown.root.querySelector('.waypoint-tb-t3');
+  assert.equal(button.hasAttribute('hidden'), false);
+  assert.equal(button.getAttribute('aria-haspopup'), 'dialog');
 });

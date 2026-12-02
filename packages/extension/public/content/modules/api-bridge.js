@@ -121,6 +121,18 @@ var WaypointAPI = (() => {
     return response.status;
   }
 
+  async function getT3Threads() {
+    const response = await chrome.runtime.sendMessage({ action: 't3Threads' });
+    if (!response?.success) throw new Error(response?.error || 'Could not reach T3 Code');
+    return response;
+  }
+
+  async function sendToT3(threadId) {
+    const response = await chrome.runtime.sendMessage({ action: 't3Nudge', threadId });
+    if (!response?.success) throw new Error(response?.error || 'Could not send to T3 Code');
+    return response;
+  }
+
   async function getDataHealthSummary() {
     const response = await chrome.runtime.sendMessage({ action: 'getDataHealthSummary' });
     if (!response?.success || !response.summary) {
@@ -474,6 +486,21 @@ var WaypointAPI = (() => {
     } catch { /* ignore */ }
   }
 
+  async function getT3Enabled() {
+    try {
+      const r = await chrome.storage.local.get(['waypointT3Enabled']);
+      return r.waypointT3Enabled === true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function saveT3Enabled(enabled) {
+    try {
+      await chrome.storage.local.set({ waypointT3Enabled: enabled });
+    } catch { /* ignore */ }
+  }
+
   async function getBadgeColor() {
     try {
       const r = await chrome.storage.local.get(['waypointBadgeColor']);
@@ -543,6 +570,8 @@ var WaypointAPI = (() => {
     getDataManagerSnapshot,
     deleteDataSelection,
     isFileProtocol,
+    getT3Threads,
+    sendToT3,
     requestOptionalSitePermission,
     hasCurrentSiteAccess,
     loadAnnotations,
@@ -574,6 +603,8 @@ var WaypointAPI = (() => {
     getToolbarCollapsed,
     saveToolbarCollapsed,
     getClearOnCopy,
+    getT3Enabled,
+    saveT3Enabled,
     saveClearOnCopy,
     getBadgeColor,
     saveBadgeColor,
