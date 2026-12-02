@@ -271,8 +271,9 @@ export class T3Connection {
     });
     completed.catch(() => {});
 
+    let port;
     const callback = createServer(async (request, response) => {
-      const url = new URL(request.url, `http://127.0.0.1:${callback.address().port}`);
+      const url = new URL(request.url, `http://127.0.0.1:${port}`);
       if (url.pathname !== '/callback' || request.method !== 'GET') {
         response.writeHead(404).end('Not found');
         return;
@@ -293,11 +294,12 @@ export class T3Connection {
       }
     });
     await new Promise(resolve => callback.listen(0, '127.0.0.1', resolve));
+    port = callback.address().port;
     const timer = setTimeout(() => rejectLogin(new Error('T3 login timed out.')), timeoutMs);
     const client = new Client({ name: 'logbook-waypoint', version: '1.0.0' });
 
     try {
-      const redirectUrl = new URL(`http://127.0.0.1:${callback.address().port}/callback`);
+      const redirectUrl = new URL(`http://127.0.0.1:${port}/callback`);
       provider = new T3OAuthProvider(endpoint, redirectUrl, openAuthorization, credentials => this.save(credentials));
       transport = new StreamableHTTPClientTransport(endpoint, { authProvider: provider, onInsufficientScope: 'throw' });
       try {
@@ -311,6 +313,7 @@ export class T3Connection {
     } finally {
       clearTimeout(timer);
       callback.close();
+      callback.closeAllConnections();
       await client.close().catch(() => {});
     }
   }

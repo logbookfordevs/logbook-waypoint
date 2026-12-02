@@ -287,7 +287,7 @@ t3Command
         openInBrowser(url.href);
       });
       console.log(chalk.green('✅ Waypoint is connected to T3 Code.'));
-      console.log(chalk.gray('   Use Send to T3 in the Waypoint Queue to nudge a thread.'));
+      console.log(chalk.gray('   Turn on Settings → Send to T3 Code in the extension, then use the toolbar button.'));
     } catch (error) {
       console.error(chalk.red(`T3 login failed: ${error.message}`));
       process.exitCode = 1;
