@@ -173,6 +173,30 @@ test('read_annotations surveys one ID directly and can verify its URL scope', as
   await assert.rejects(server.readAnnotations({ id: 'invalid' }), /Invalid Waypoint annotation ID/);
 });
 
+test('local HTML file Annotations are readable by ID and by file scope', async () => {
+  const server = new LocalAnnotationsServer();
+  const id = 'waypoint_1750000000000_localfile1';
+  server.loadAnnotations = async () => [{
+    id,
+    url: 'file:///Users/me/site/index.html',
+    comment: 'Make the heading blue',
+    status: 'pending',
+    selector: 'h1',
+  }];
+
+  const byId = await server.readAnnotations({ id });
+  assert.deepEqual(byId.annotations.map(annotation => annotation.id), [id]);
+
+  const byDirectory = await server.readAnnotations({ url: 'file:///Users/me/site/*' });
+  assert.deepEqual(byDirectory.annotations.map(annotation => annotation.id), [id]);
+  assert.deepEqual(byDirectory.projectInfo, [{
+    base_url: 'file:///Users/me/site',
+    annotation_count: 1,
+    paths: ['/Users/me/site/index.html'],
+    recommended_filter: 'file:///Users/me/site/*',
+  }]);
+});
+
 test('inspect_annotations preserves complete ordered Target Sets', async () => {
   const server = new LocalAnnotationsServer();
   const id = 'waypoint_1750000000000_multitarget';

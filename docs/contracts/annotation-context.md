@@ -16,7 +16,7 @@ The Reading and Inspect operations themselves are side-effect-free. They do not 
 
 ## Survey
 
-`waypoint read` requires an exact Annotation ID (`--id`) or an explicit loopback URL. A URL survey returns that scope directly, including an empty list for an unknown scope. An exact-ID read returns one Survey summary directly when its stored URL is loopback. Production and other unsupported origins are omitted from ID reads.
+`waypoint read` requires an exact Annotation ID (`--id`) or an explicit loopback or local `file://` URL. A URL survey returns that scope directly, including an empty list for an unknown scope. An exact-ID read returns one Survey summary directly when its stored URL is loopback or a local file. Production and other unsupported origins are omitted from ID reads.
 
 A scoped survey or exact-ID read returns compact summaries suitable for understanding, prioritizing, grouping, selecting, and usually implementing work. Compact describes response size, not an incomplete work brief: Survey is the default implementation context, while Inspect is an optional diagnostic path for remaining ambiguity. Each summary may include:
 
@@ -27,7 +27,7 @@ A scoped survey or exact-ID read returns compact summaries suitable for understa
 
 Compact summaries omit null fields, embedded media, full computed styles, exact coordinates, complete parent chains, badge offsets, Source Identity context hints, and generated Variant implementation or Scaffold. Known framework infrastructure component names are omitted from compact Source Identity when they provide no actionable authorship signal.
 
-Pagination applies after project and status filtering. A URL filter may identify one exact route or one loopback project scope.
+Pagination applies after project and status filtering. A URL filter may identify one exact route or one loopback or local file project scope. Local file surveys group by containing directory.
 
 ## Inspect
 

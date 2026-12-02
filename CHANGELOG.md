@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Next Release
 
+### Added
+- Agents can read and work on Annotations made on HTML files opened from disk. `waypoint read` and the `--url` scopes accept `file://` URLs: a file for one Page, or a directory ending in `/*`. Exact-ID reads include local file Annotations too.
+- The Waypoint popup explains how to turn on **Allow access to file URLs** when Chrome is blocking a local file, instead of offering a reload that cannot help.
+
 ### Changed
 - The curl installer and GitHub-channel `waypoint update` now install the Waypoint skill from the GitHub repository instead of the copy inside the release archive, matching npm updates. Skill fixes no longer need a new CLI release.
 

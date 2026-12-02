@@ -1,6 +1,15 @@
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-function parseLoopbackUrl(value, label) {
+function isLocalFileUrl(url) {
+  return url.protocol === 'file:' && url.hostname === '';
+}
+
+function isLoopbackHttpUrl(url) {
+  return (url.protocol === 'http:' || url.protocol === 'https:')
+    && LOOPBACK_HOSTS.has(url.hostname.toLowerCase());
+}
+
+function parseProjectUrl(value, label) {
   if (typeof value !== 'string' || value.length === 0) {
     throw new TypeError(`${label} must be a URL`);
   }
@@ -9,29 +18,42 @@ function parseLoopbackUrl(value, label) {
   try {
     url = new URL(value);
   } catch {
-    throw new TypeError(`${label} must be a valid loopback URL`);
+    throw new TypeError(`${label} must be a valid loopback or local file URL`);
   }
 
   if (
-    (url.protocol !== 'http:' && url.protocol !== 'https:')
-    || !LOOPBACK_HOSTS.has(url.hostname.toLowerCase())
+    !(isLoopbackHttpUrl(url) || isLocalFileUrl(url))
     || url.username
     || url.password
   ) {
-    throw new TypeError(`${label} must be a loopback URL`);
+    throw new TypeError(`${label} must be a loopback or local file URL`);
   }
 
   if (url.hostname === 'localhost') url.hostname = '127.0.0.1';
   return url;
 }
 
-export function isLoopbackProjectUrl(value) {
+// file: URLs report origin "null", so local files share one synthetic origin.
+function projectOrigin(url) {
+  return url.protocol === 'file:' ? 'file://' : url.origin;
+}
+
+export function isProjectUrl(value) {
   try {
-    parseLoopbackUrl(value, 'Project URL');
+    parseProjectUrl(value, 'Project URL');
     return true;
   } catch {
     return false;
   }
+}
+
+export function projectBase(value) {
+  if (!isProjectUrl(value)) return null;
+
+  const url = new URL(value);
+  if (!isLocalFileUrl(url)) return url.origin;
+  const directory = url.pathname.slice(0, url.pathname.lastIndexOf('/'));
+  return `file://${directory}`;
 }
 
 export function createProjectScope(value) {
@@ -42,13 +64,13 @@ export function createProjectScope(value) {
     throw new TypeError('Project URL wildcard must appear at the end');
   }
 
-  const url = parseLoopbackUrl(hasWildcard ? value.slice(0, -1) : value, 'Project URL');
+  const url = parseProjectUrl(hasWildcard ? value.slice(0, -1) : value, 'Project URL');
   if (hasWildcard && (url.search || url.hash)) {
     throw new TypeError('Project URL wildcard cannot include a query or hash');
   }
 
   return {
-    origin: url.origin,
+    origin: projectOrigin(url),
     pathname: url.pathname,
     search: url.search,
     hash: url.hash,
@@ -64,12 +86,12 @@ export function matchesProjectScope(annotationUrl, scope) {
 
   let url;
   try {
-    url = parseLoopbackUrl(annotationUrl, 'Annotation URL');
+    url = parseProjectUrl(annotationUrl, 'Annotation URL');
   } catch {
     return false;
   }
 
-  if (url.origin !== normalizedScope.origin) return false;
+  if (projectOrigin(url) !== normalizedScope.origin) return false;
   if (normalizedScope.projectRoot) return true;
   if (normalizedScope.wildcard) {
     const scopeRoot = normalizedScope.pathname.endsWith('/')

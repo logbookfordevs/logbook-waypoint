@@ -25,6 +25,20 @@
     return;
   }
 
+  const isFilePage = tab.url.startsWith('file:');
+  const fileAccessAllowed = isFilePage && await chrome.extension.isAllowedFileSchemeAccess();
+  if (isFilePage && !fileAccessAllowed) {
+    messageEl.classList.remove('hidden');
+    messageEl.innerHTML = '<strong>Chrome blocks local files by default.</strong> Turn on <em>Allow access to file URLs</em> for Waypoint, then reload this page.';
+    mainBtn.classList.remove('hidden');
+    mainBtn.textContent = 'Open extension settings';
+    mainBtn.addEventListener('click', async () => {
+      await chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
+      window.close();
+    });
+    return;
+  }
+
   let origin;
   try {
     const url = new URL(tab.url);

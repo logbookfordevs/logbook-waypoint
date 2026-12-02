@@ -68,7 +68,7 @@ Variant cancellation is also detected by reading. An Annotation that previously 
 
 ## Start with a compact Survey
 
-Prefer the current repository's explicit loopback development URL when it can be inferred from the user's request, a running server, terminal output, or the documented dev command. A scoped read is optimistic: a valid project URL with no stored Annotations returns an empty Queue, not an error.
+Prefer the current repository's explicit loopback development URL when it can be inferred from the user's request, a running server, terminal output, or the documented dev command. For HTML opened straight from disk, use its `file://` URL: a file path for one Page, or a directory ending in `/*` for every file under it. A scoped read is optimistic: a valid project URL with no stored Annotations returns an empty Queue, not an error.
 
 Read the current project by URL:
 
@@ -202,7 +202,7 @@ A project root (or `/*`) covers the whole project, a Page pathname covers its Vi
 | `waypoint discard <id>` | Close work as retained Discarded history. Add `--owner` when the Annotation is claimed. | Yes |
 | `waypoint delete <id> --yes` | Permanently remove one Annotation and its stored media. | **Yes, irreversible** |
 
-Claim, release, resolve, discard, and dismiss-notice accept an optional `--url <url>` to require that the Annotation belongs to a loopback project scope.
+Claim, release, resolve, discard, and dismiss-notice accept an optional `--url <url>` to require that the Annotation belongs to a loopback or local file project scope.
 
 Resolve and discard retain history. Delete is a separate destructive operation and does nothing without `--yes`. Pending work must be claimed before resolution; an Impeccable Design Action cannot resolve without its required Resolution Record, while an ordinary Annotation resolves without one. Resolution evidence may name application routes and repository-relative source paths, but must omit machine-specific absolute paths and provider-internal material. Unfinished Variants must be finalized first.
 
