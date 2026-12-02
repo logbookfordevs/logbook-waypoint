@@ -36,7 +36,7 @@ import { encodeAnnotationsExport } from './export-codec.js';
 import { inspectAnnotation } from './annotation-inspection.js';
 import { summarizeAnnotation } from './annotation-summary.js';
 import { createProjectScope, isProjectUrl, matchesProjectScope, projectBase } from './project-scope.js';
-import { T3Connection, T3NotConnectedError } from './t3.js';
+import { T3AccessError, T3Connection, T3NotConnectedError } from './t3.js';
 import { PRODUCT_IDENTITY } from './product-identity.js';
 import { toReadAnnotation } from './annotation-projection.js';
 import {
@@ -179,7 +179,11 @@ export class LocalAnnotationsServer {
       }
       next();
     };
-    const t3ErrorStatus = error => (error instanceof T3NotConnectedError ? 409 : requestErrorStatus(error));
+    const t3ErrorStatus = error => {
+      if (error instanceof T3NotConnectedError) return 409;
+      if (error instanceof T3AccessError) return 403;
+      return requestErrorStatus(error);
+    };
 
     // Chrome omits Origin on extension GETs, so T3 routes are POST-only to keep the extension check meaningful.
     this.app.post('/api/t3/threads', extensionOnly, async (req, res) => {

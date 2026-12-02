@@ -20,6 +20,13 @@ export class T3NotConnectedError extends Error {
   }
 }
 
+export class T3AccessError extends Error {
+  constructor() {
+    super('This thread runs with more access than Waypoint was approved for. Run `waypoint t3 login` again and choose Full access, or pick another thread.');
+    this.name = 'T3AccessError';
+  }
+}
+
 export function t3Endpoint(value) {
   let url;
   try {
@@ -99,6 +106,7 @@ export function rankThreads(pageUrl, threads, projects) {
       updatedAt: thread.updatedAt,
       suggested: suggestedProjects.has(thread.projectId),
       settled: thread.settled === true,
+      fullAccess: thread.runtimeMode === 'full-access',
     }))
     .sort((left, right) => (
       Number(left.settled) - Number(right.settled)
@@ -247,12 +255,20 @@ export class T3Connection {
     if (typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) throw new TypeError('Invalid nudge request ID');
     const scope = nudgeScope(pageUrl);
     return this.withRpc(async rpc => {
-      const sent = await rpc.call('t3_thread_send', {
-        threadId,
-        message: nudgeMessage(scope),
-        mode: 'queue',
-        clientRequestId: `waypoint-${requestId}`,
-      });
+      let sent;
+      try {
+        sent = await rpc.call('t3_thread_send', {
+          threadId,
+          message: nudgeMessage(scope),
+          mode: 'queue',
+          clientRequestId: `waypoint-${requestId}`,
+        });
+      } catch (error) {
+        if (String(error?.message).includes('runtime_mode_escalation_denied')) {
+          throw new T3AccessError();
+        }
+        throw error;
+      }
       if (sent?.threadId !== threadId) throw new Error('T3 did not queue the nudge into the selected thread.');
       return { scope, threadId, delivery: sent.delivery ?? null, status: sent.status ?? null };
     });

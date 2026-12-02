@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { T3Connection, T3NotConnectedError, nudgeMessage, nudgeScope, rankThreads, t3Endpoint } from '../lib/t3.js';
+import { T3AccessError, T3Connection, T3NotConnectedError, nudgeMessage, nudgeScope, rankThreads, t3Endpoint } from '../lib/t3.js';
 
 const PROJECTS = [
   { id: 'site', title: 'Site', workspaceRoot: '/Users/me/site', scripts: [] },
@@ -170,4 +170,24 @@ test('only the extension can reach T3 routes; local web pages are refused', asyn
   } finally {
     listener.close();
   }
+});
+
+test('a thread above the grant\'s access level explains how to fix it', async () => {
+  const { connection, cleanup } = await connectionWith(() => {
+    throw new Error('T3 t3_thread_send: {"_tag":"OrchestratorMcpFailure","code":"runtime_mode_escalation_denied"}');
+  });
+  try {
+    connection.save({ endpoint: 'http://127.0.0.1:3773/mcp', tokens: { access_token: 'secret', token_type: 'bearer' } });
+    await assert.rejects(
+      connection.nudge({ threadId: 'thread-site', pageUrl: 'http://localhost:3000/', requestId: 'abc12345' }),
+      error => error instanceof T3AccessError && /waypoint t3 login/.test(error.message) && /Full access/.test(error.message),
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
+test('thread suggestions flag full-access threads', () => {
+  const [thread] = rankThreads('http://localhost:3000/', [{ threadId: 't1', projectId: 'x', runtimeMode: 'full-access' }], []);
+  assert.equal(thread.fullAccess, true);
 });

@@ -50,7 +50,7 @@ var WaypointT3Picker = (() => {
   }
 
   function renderThread(thread, checked) {
-    const meta = [thread.projectTitle, thread.settled ? 'settled' : thread.status].filter(Boolean).join(' · ');
+    const meta = [thread.projectTitle, thread.settled ? 'settled' : thread.status, thread.fullAccess ? 'full access' : null].filter(Boolean).join(' · ');
     return `
       <label class="waypoint-t3-thread${thread.settled ? ' is-settled' : ''}">
         <input type="radio" name="waypoint-t3-thread" value="${escapeHTML(thread.threadId)}" ${checked ? 'checked' : ''}>
