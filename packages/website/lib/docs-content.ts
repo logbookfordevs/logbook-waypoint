@@ -234,6 +234,7 @@ export const documentationPages: DocumentationPage[] = [
           'A successful read returns your saved Annotations, or an empty result when that URL has no work yet. An empty Queue is not a failure. Save a test Annotation on that page and ask again; the agent should be able to report your comment.',
           'Your app’s port and Waypoint’s port serve different purposes: use your app URL to identify the work. The Waypoint server stays at http://127.0.0.1:3846 and the CLI finds it for you.',
           'Use the project root, such as http://localhost:3000/, to read across the project. A path such as /account narrows the request to that page; including a query or hash narrows it to that captured view, such as a particular filter or tab.',
+          'HTML files opened straight from disk work too: use the file’s folder ending in /*, such as file:///Users/you/site/*, or one file’s URL for a single page.',
         ],
         code: 'Read my Waypoint annotations for http://localhost:3000/. Tell me what is pending before changing anything.',
       },
@@ -245,6 +246,15 @@ export const documentationPages: DocumentationPage[] = [
         ],
         code: 'waypoint read http://localhost:3000/',
         note: 'If the skill is missing, waypoint --help tells the agent to ask you before installing it. Run waypoint claim, resolve, and the other commands with --help to see their options.',
+      },
+      {
+        heading: 'Send work to a T3 Code thread',
+        paragraphs: [
+          'If you use T3 Code, Waypoint can make the read request for you. Connect once with the MCP URL from T3 Settings → Connections, and approve Full access in T3 when your agent threads run in full access; a lower grant cannot send into them.',
+          'Then turn on Settings → Send to T3 Code in the extension. The toolbar’s Send to T3 button lists your T3 threads, with threads from the page’s T3 project first and settled threads last. Pick one and Send: Waypoint queues a short message asking that thread to read every pending Annotation in the project. It waits for any running turn and never interrupts one.',
+          'The message names only the project scope and the read command, so the agent still reads your work through the waypoint CLI. waypoint t3 logout revokes the sign-in in T3 and forgets it on your computer.',
+        ],
+        code: 'waypoint t3 login --url <MCP URL from T3 Settings → Connections>\nwaypoint t3 status',
       },
       {
         heading: 'Migrating from MCP',
@@ -401,6 +411,7 @@ export const documentationPages: DocumentationPage[] = [
         heading: 'Loopback by default',
         paragraphs: [
           'The Waypoint server binds to IPv4 loopback by default. Annotation data and local JSON persistence remain on the developer machine, and the website never attempts to discover or connect to a visitor’s local server.',
+          'The server contacts T3 Code only after you run waypoint t3 login. Only the Waypoint extension can trigger a send; web pages, including localhost apps, are refused. A send carries the project scope URL and nothing captured from the page, and T3’s own permission level still applies.',
         ],
       },
       {
@@ -437,6 +448,20 @@ export const documentationPages: DocumentationPage[] = [
         paragraphs: [
           'Confirm the page route is enabled, the extension has site permission, and the page was refreshed after loading a new extension build. Browser-extension content scripts cannot always update an already-open page without a reload.',
         ],
+      },
+      {
+        heading: 'Waypoint does not open on a local HTML file',
+        paragraphs: [
+          'Chrome blocks extensions on file:// pages by default. Open chrome://extensions, choose Details for Logbook Waypoint, turn on Allow access to file URLs, and reload the page. The Waypoint popup links to that setting when it is off.',
+        ],
+      },
+      {
+        heading: 'Send to T3 is refused',
+        paragraphs: [
+          'If Waypoint says the thread runs with more access than Waypoint was approved for, sign in again with Full access, or pick a thread with lower access. Signing in again replaces and revokes the previous grant.',
+          'If it says Waypoint is not connected, run waypoint t3 login. If the server is unreachable, run waypoint start.',
+        ],
+        code: 'waypoint t3 login --url <MCP URL from T3 Settings → Connections>',
       },
       {
         heading: 'The agent cannot see the Queue',
