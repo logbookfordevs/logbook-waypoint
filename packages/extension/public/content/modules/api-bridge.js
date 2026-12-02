@@ -486,6 +486,21 @@ var WaypointAPI = (() => {
     } catch { /* ignore */ }
   }
 
+  async function getT3Enabled() {
+    try {
+      const r = await chrome.storage.local.get(['waypointT3Enabled']);
+      return r.waypointT3Enabled === true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function saveT3Enabled(enabled) {
+    try {
+      await chrome.storage.local.set({ waypointT3Enabled: enabled });
+    } catch { /* ignore */ }
+  }
+
   async function getBadgeColor() {
     try {
       const r = await chrome.storage.local.get(['waypointBadgeColor']);
@@ -588,6 +603,8 @@ var WaypointAPI = (() => {
     getToolbarCollapsed,
     saveToolbarCollapsed,
     getClearOnCopy,
+    getT3Enabled,
+    saveT3Enabled,
     saveClearOnCopy,
     getBadgeColor,
     saveBadgeColor,

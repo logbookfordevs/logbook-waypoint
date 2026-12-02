@@ -181,12 +181,8 @@ var WaypointQueuePanel = (() => {
     return `
       <div class="waypoint-queue-sync-status" role="status" aria-live="polite">
         <span>${escapeHTML(syncStatusMessage(status))}</span>
-        <div class="waypoint-queue-sync-actions">
-          <button class="waypoint-queue-sync-now" type="button">Sync now</button>
-          <button class="waypoint-queue-t3-open" type="button" aria-expanded="false" aria-controls="waypoint-queue-t3">Send to T3</button>
-        </div>
+        <button class="waypoint-queue-sync-now" type="button">Sync now</button>
       </div>
-      <section class="waypoint-queue-t3" id="waypoint-queue-t3" aria-label="Send to T3 Code" hidden></section>
     `;
   }
 
@@ -309,7 +305,6 @@ var WaypointQueuePanel = (() => {
         }
       }
     });
-    wireT3Picker();
     panel.querySelector('.waypoint-queue-other-routes')?.addEventListener('click', () => renderRouteList(queue));
     panel.querySelector('.waypoint-queue-active-view').addEventListener('click', () => renderRouteView(queue, routeState, 'active'));
     panel.querySelector('.waypoint-queue-history-view').addEventListener('click', () => renderRouteView(queue, routeState, 'history'));
@@ -333,96 +328,6 @@ var WaypointQueuePanel = (() => {
         openHistoryCleanup(queue, routeState);
       });
     }
-  }
-
-  function renderT3Thread(thread, checked) {
-    const meta = [thread.projectTitle, thread.status].filter(Boolean).join(' · ');
-    return `
-      <label class="waypoint-queue-t3-thread">
-        <input type="radio" name="waypoint-t3-thread" value="${escapeHTML(thread.threadId)}" ${checked ? 'checked' : ''}>
-        <span class="waypoint-queue-t3-thread-copy">
-          <strong>${escapeHTML(thread.title)}</strong>
-          <span>${escapeHTML(meta)}</span>
-        </span>
-        ${thread.suggested ? '<span class="waypoint-queue-t3-badge">This project</span>' : ''}
-      </label>
-    `;
-  }
-
-  function renderT3Picker(section, result) {
-    if (!result.connected) {
-      section.innerHTML = `
-        <p class="waypoint-queue-t3-note">Connect Waypoint to T3 Code once, then try again:</p>
-        <code class="waypoint-queue-t3-command">waypoint t3 login --url &lt;MCP URL&gt;</code>
-        <p class="waypoint-queue-t3-note">Copy the MCP URL from T3 Settings → Connections.</p>
-      `;
-      return;
-    }
-    if (!result.threads.length) {
-      section.innerHTML = '<p class="waypoint-queue-t3-note">No T3 threads yet. Start one in T3 Code, then try again.</p>';
-      return;
-    }
-
-    const preselected = result.lastThreadId ?? (result.threads[0].suggested ? result.threads[0].threadId : null);
-    section.innerHTML = `
-      <p class="waypoint-queue-t3-note">Ask a thread to read <code>${escapeHTML(result.scope)}</code>. It queues after any running turn.</p>
-      <div class="waypoint-queue-t3-threads" role="radiogroup" aria-label="T3 threads">
-        ${result.threads.map(thread => renderT3Thread(thread, thread.threadId === preselected)).join('')}
-      </div>
-      <div class="waypoint-queue-t3-actions">
-        <span class="waypoint-queue-t3-feedback" role="status" aria-live="polite"></span>
-        <button class="waypoint-queue-t3-send" type="button" ${preselected ? '' : 'disabled'}>Send</button>
-      </div>
-    `;
-
-    const send = section.querySelector('.waypoint-queue-t3-send');
-    const feedback = section.querySelector('.waypoint-queue-t3-feedback');
-    const selectedThread = () => section.querySelector('input[name="waypoint-t3-thread"]:checked')?.value;
-    section.querySelectorAll('input[name="waypoint-t3-thread"]').forEach(input => {
-      input.addEventListener('change', () => { send.disabled = !selectedThread(); });
-    });
-    send.addEventListener('click', async () => {
-      const threadId = selectedThread();
-      if (!threadId) return;
-      const title = result.threads.find(thread => thread.threadId === threadId)?.title ?? 'the thread';
-      send.disabled = true;
-      send.textContent = 'Sending…';
-      try {
-        const sent = await WaypointAPI.sendToT3(threadId);
-        if (!sent.connected) {
-          renderT3Picker(section, sent);
-          return;
-        }
-        feedback.textContent = `Queued in “${title}”`;
-        send.textContent = 'Sent';
-        setTimeout(() => {
-          if (!section.isConnected) return;
-          section.hidden = true;
-          panel?.querySelector('.waypoint-queue-t3-open')?.setAttribute('aria-expanded', 'false');
-        }, 1600);
-      } catch (error) {
-        feedback.textContent = error?.message || 'Could not send to T3 Code';
-        send.disabled = false;
-        send.textContent = 'Send';
-      }
-    });
-  }
-
-  function wireT3Picker() {
-    const toggle = panel.querySelector('.waypoint-queue-t3-open');
-    const section = panel.querySelector('.waypoint-queue-t3');
-    toggle.addEventListener('click', async () => {
-      const opening = section.hidden;
-      section.hidden = !opening;
-      toggle.setAttribute('aria-expanded', String(opening));
-      if (!opening) return;
-      section.innerHTML = '<p class="waypoint-queue-t3-note">Loading T3 threads…</p>';
-      try {
-        renderT3Picker(section, await WaypointAPI.getT3Threads());
-      } catch (error) {
-        section.innerHTML = `<p class="waypoint-queue-t3-note">${escapeHTML(error?.message || 'Could not reach T3 Code')}</p>`;
-      }
-    });
   }
 
   function historyCleanupMatches(annotation, statusScope, ageScope) {

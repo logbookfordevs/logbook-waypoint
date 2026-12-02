@@ -13,6 +13,7 @@ var WaypointToolbar = (() => {
   let annotationCount = 0;
   let styleAnnotationCount = 0;
   let clearOnCopy = false;
+  let t3Enabled = false;
   let screenshotEnabled = true;
   let showDesignActions = true;
   let showTargetControls = true;
@@ -41,6 +42,7 @@ var WaypointToolbar = (() => {
     stop: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>',
     copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     queue: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>',
+    send: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>',
     trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
     settings: '',
     collapse: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
@@ -84,6 +86,7 @@ var WaypointToolbar = (() => {
 
     isCollapsed = await WaypointAPI.getToolbarCollapsed();
     clearOnCopy = await WaypointAPI.getClearOnCopy();
+    t3Enabled = await WaypointAPI.getT3Enabled?.() ?? false;
     screenshotEnabled = await WaypointAPI.getScreenshotEnabled();
     showDesignActions = await WaypointAPI.getShowDesignActions();
     showTargetControls = await WaypointAPI.getShowTargetControls?.() ?? true;
@@ -142,6 +145,10 @@ var WaypointToolbar = (() => {
           ${ICONS.copy}
           <span class="waypoint-toolbar-tip">Copy all</span>
         </button>
+        <button class="waypoint-toolbar-btn waypoint-tb-t3" title="Send to T3" aria-haspopup="dialog" aria-expanded="false" ${t3Enabled ? '' : 'hidden'}>
+          ${ICONS.send}
+          <span class="waypoint-toolbar-tip">Send to T3</span>
+        </button>
         <button class="waypoint-toolbar-btn waypoint-tb-queue" title="Open Queue">
           ${ICONS.queue}
           <span class="waypoint-toolbar-tip">Queue</span>
@@ -198,11 +205,20 @@ var WaypointToolbar = (() => {
       }
     });
 
+    toolbarEl.querySelector('.waypoint-tb-t3').addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (isAnnotating) WaypointEvents.emit('inspection:stop');
+      closeSettings();
+      WaypointQueuePanel.close(false);
+      globalThis.WaypointT3Picker?.toggle(event.currentTarget);
+    });
+
     toolbarEl.querySelector('.waypoint-tb-queue').addEventListener('click', (event) => {
       event.stopPropagation();
       if (globalThis.WaypointJournal?.isActive()) { WaypointJournal.openMenu(); return; }
       if (isAnnotating) WaypointEvents.emit('inspection:stop');
       closeSettings();
+      globalThis.WaypointT3Picker?.close(false);
       WaypointQueuePanel.toggle(toolbarEl, {
         copy: copyAnnotations,
         delete: deleteAnnotation,
@@ -385,6 +401,16 @@ var WaypointToolbar = (() => {
           </div>
           <div class="waypoint-settings-item">
             <div class="waypoint-settings-item-left">
+              ${ICONS.send}
+              <div>
+                <span>Send to T3 Code</span>
+                <div class="waypoint-setting-description">Toolbar button that asks a T3 thread to read pending annotations</div>
+              </div>
+            </div>
+            <button class="waypoint-toggle waypoint-t3-toggle ${t3Enabled ? 'on' : ''}" type="button" aria-label="Show Send to T3 button" aria-pressed="${t3Enabled}"></button>
+          </div>
+          <div class="waypoint-settings-item">
+            <div class="waypoint-settings-item-left">
               ${ICONS.copy}
               <span>Clear after copy</span>
             </div>
@@ -462,6 +488,15 @@ var WaypointToolbar = (() => {
       e.currentTarget.classList.toggle('on', clearOnCopy);
       e.currentTarget.setAttribute('aria-pressed', String(clearOnCopy));
       await WaypointAPI.saveClearOnCopy(clearOnCopy);
+    });
+
+    settingsDropdown.querySelector('.waypoint-t3-toggle').addEventListener('click', async (e) => {
+      t3Enabled = !t3Enabled;
+      e.currentTarget.classList.toggle('on', t3Enabled);
+      e.currentTarget.setAttribute('aria-pressed', String(t3Enabled));
+      toolbarEl?.querySelector('.waypoint-tb-t3')?.toggleAttribute('hidden', !t3Enabled);
+      if (!t3Enabled) globalThis.WaypointT3Picker?.close(false);
+      await WaypointAPI.saveT3Enabled?.(t3Enabled);
     });
 
     // Screenshot toggle
@@ -1097,6 +1132,7 @@ var WaypointToolbar = (() => {
         (journaling ? '' : '<span class="waypoint-toolbar-tip">Copy all</span>');
     }
     if (deleteBtn) deleteBtn.disabled = totalCount === 0;
+    toolbarEl.querySelector('.waypoint-tb-t3')?.toggleAttribute('hidden', !t3Enabled || journaling);
   }
 
   async function refreshServerStatus() {

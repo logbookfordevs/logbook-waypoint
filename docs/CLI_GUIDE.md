@@ -64,7 +64,7 @@ Reading, inspection, screenshots, attachments, and export are side-effect-free: 
 
 Waypoint does not push new work to the agent. After annotating, ask the agent to read Waypoint, for example “Read my Waypoint annotations and implement them.” The agent then runs `waypoint read <url>`.
 
-In T3 Code, the extension can send that request for you. **Send to T3** queues a short message naming the project scope into a thread you pick. The message carries no Annotation content, so the agent still reads the work with `waypoint read`. See [Nudge a T3 Code thread](#nudge-a-t3-code-thread).
+In T3 Code, the extension can send that request for you. **Send to T3** on the toolbar queues a short message naming the project scope into a thread you pick, covering every pending Annotation in that project. The message carries no Annotation content, so the agent still reads the work with `waypoint read`. See [Nudge a T3 Code thread](#nudge-a-t3-code-thread).
 
 Variant cancellation is also detected by reading. An Annotation that previously had an unresolved Variant Set and is now Pending without `variant_request` means the user cancelled the comparison. That is a user decision, not lost work.
 
@@ -261,7 +261,7 @@ waypoint t3 login --url http://127.0.0.1:3773/mcp
 
 T3 opens its sign-in page. Choose a permission level that covers the threads you will nudge: a supervised grant cannot send into a full-access thread. The grant is saved privately under `~/.logbook-waypoint/t3/` and takes effect without restarting the server. `waypoint t3 status` shows the connection and `waypoint t3 logout` forgets it.
 
-In the Queue, **Send to T3** lists recent T3 threads. Threads from the T3 project that owns the page come first: a local file inside the project folder, or a dev server whose port matches the project's preview URL. Waypoint syncs, then queues one message into the chosen thread:
+Turn on **Settings → Send to T3 Code** to add the toolbar button. The first click lists recent T3 threads, with threads from the T3 project that owns the page first: a local file inside the project folder, or a dev server whose port matches the project's preview URL. After that, one click sends to the thread you used last for that project, and **Change thread** picks another. Waypoint syncs, then queues one message into the thread:
 
 ```text
 Waypoint: annotations are ready for <scope>. Use the waypoint skill to read them (`waypoint read <scope>`) and work through them.
