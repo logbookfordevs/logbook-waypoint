@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Next Release
 
+## [0.3.1] - 2026-12-02
+
 ### Added
 - `waypoint read` and the `--url` scope option accept local `file://` URLs, so agents can work on Annotations made on HTML files opened from disk: use one file for a Page, or a directory ending in `/*` for every file under it. Exact-ID reads include local file Annotations, and surveys group them by folder.
 - `waypoint t3 login --url <MCP URL>`, `waypoint t3 status`, and `waypoint t3 logout` connect Waypoint to T3 Code so the extension's Send to T3 button can queue a read request into a T3 thread. Logout revokes the sign-in in T3 (`--local-only` skips that), and signing in again revokes the previous sign-in.
