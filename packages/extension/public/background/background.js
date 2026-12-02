@@ -21,6 +21,8 @@ importScripts('variant-policy.js');
 const MAX_IMAGE_ATTACHMENT_BYTES = 1024 * 1024;
 const MAX_IMAGE_ATTACHMENT_DATA_URL_LENGTH = 1_400_000;
 const MAX_IMAGE_ATTACHMENTS = 3;
+// file: pages report the opaque origin "null"; local files share it as one sync scope.
+const LOCAL_FILE_ORIGIN = 'null';
 const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 
 class WaypointAnnotationsBackground {
@@ -1025,6 +1027,7 @@ class WaypointAnnotationsBackground {
   }
 
   async assertSyncOrigin(origin) {
+    if (origin === LOCAL_FILE_ORIGIN) return origin;
     const parsed = new URL(origin);
     const supported = this.isLocalhostUrl(origin) || await this.isEnabledSite(origin);
     if (parsed.origin !== origin || !supported) {

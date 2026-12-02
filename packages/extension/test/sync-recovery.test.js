@@ -335,3 +335,26 @@ test('Queue makes pending synchronization visible and manually retryable', async
   assert.match(queuePanel, /'change' : 'changes'/);
   assert.match(queuePanel, /not synced/);
 });
+
+test('manual sync accepts local file pages and still refuses unsupported origins', async () => {
+  const context = vm.createContext({
+    URL,
+    console,
+    importScripts: () => {},
+    WaypointAnnotationPage: { isLocalDevUrl: url => url.startsWith('http://localhost') },
+    chrome: { storage: { local: { get: async () => ({ waypointEnabledSites: [] }) } } },
+    globalThis: null,
+  });
+  context.globalThis = context;
+  const backgroundSource = await readFile(backgroundUrl, 'utf8');
+  vm.runInContext(
+    backgroundSource.slice(0, backgroundSource.indexOf('// Initialize the background service worker')),
+    context,
+    { filename: 'background.js' },
+  );
+  const background = vm.runInContext('Object.create(WaypointAnnotationsBackground.prototype)', context);
+
+  assert.equal(await background.assertSyncOrigin('null'), 'null');
+  assert.equal(await background.assertSyncOrigin('http://localhost:3000'), 'http://localhost:3000');
+  await assert.rejects(background.assertSyncOrigin('https://example.com'), /Invalid sync origin/);
+});
