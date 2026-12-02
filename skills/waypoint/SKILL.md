@@ -17,12 +17,12 @@ The commands talk to the local Waypoint server. When a command reports that the 
 
 ## Find the project
 
-1. Prefer a loopback URL the user supplied.
+1. Prefer a loopback or local `file://` URL the user supplied.
 2. Otherwise infer the current development URL from the repository's running server, terminal output, or documented dev command.
 3. Read that explicit URL: `waypoint read <url>`. An empty result is valid even when the project has never stored an Annotation.
 4. Ask the user for the project URL when no reliable URL can be inferred and no Annotation ID is available.
 
-Treat `localhost` and `127.0.0.1` as aliases. Preserve the port. Use a project root or `/*` for the whole project, a pathname for one Page, and query or hash for one View State. `waypoint read <url>` returns Pending work by default; add `--status all` to include Claimed, Resolved, and Discarded history.
+Treat `localhost` and `127.0.0.1` as aliases. Preserve the port. For HTML opened from disk, scope by `file:///abs/dir/*` or one `file:///abs/dir/page.html`. Use a project root or `/*` for the whole project, a pathname for one Page, and query or hash for one View State. `waypoint read <url>` returns Pending work by default; add `--status all` to include Claimed, Resolved, and Discarded history.
 
 ## Intake without payload waste
 

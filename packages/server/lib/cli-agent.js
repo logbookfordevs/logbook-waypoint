@@ -141,7 +141,7 @@ export function registerAgentCommands(program, {
 
   program
     .command('read')
-    .description('Survey Annotations for a loopback project, Page, or View State URL, or one Annotation ID')
+    .description('Survey Annotations for a loopback or local file project, Page, or View State URL, or one Annotation ID')
     .argument('[url]', 'Project root (or /*), Page pathname, or exact Captured URL')
     .option('--id <id>', 'Read one exact Annotation ID (optionally scoped by url)')
     .option('--status <status>', `Filter by status: ${STATUSES.join(', ')} (default: pending, or all with --id)`, oneOf('--status', STATUSES))
@@ -165,7 +165,7 @@ export function registerAgentCommands(program, {
     .description('Claim a Pending Annotation before editing source (the same owner refreshes expiry)')
     .argument('<id>', 'Annotation ID')
     .requiredOption('--owner <owner>', 'Stable owner identity reused for this task, e.g. claude-7f3a')
-    .option('--url <url>', 'Optional loopback project scope the Annotation must belong to')
+    .option('--url <url>', 'Optional loopback or local file project scope the Annotation must belong to')
     .action(run((id, options) => ['claim_annotation', { id, owner: options.owner, url: options.url }]));
 
   program
@@ -175,7 +175,7 @@ export function registerAgentCommands(program, {
     .requiredOption('--owner <owner>', 'Owner used to claim the Annotation')
     .option('--reason <code>', `Work Notice code: ${WORK_NOTICE_CODES.join(', ')}`, oneOf('--reason', WORK_NOTICE_CODES))
     .option('--note <text>', 'One-line Work Notice summary shown to the user')
-    .option('--url <url>', 'Optional loopback project scope')
+    .option('--url <url>', 'Optional loopback or local file project scope')
     .action(run((id, options) => ['release_annotation', {
       id, owner: options.owner, url: options.url, reason: workNotice(options),
     }]));
@@ -187,7 +187,7 @@ export function registerAgentCommands(program, {
     .requiredOption('--owner <owner>', 'Owner used to claim the Annotation')
     .option('--summary <text>', 'Design Action Resolution Record: implementation outcome')
     .option('--verify <check>', 'Design Action Resolution Record: one verification performed (repeatable)', collect, [])
-    .option('--url <url>', 'Optional loopback project scope')
+    .option('--url <url>', 'Optional loopback or local file project scope')
     .action(run((id, options) => ['resolve_annotation', {
       id, owner: options.owner, url: options.url, resolution_record: resolutionRecord(options),
     }]));
@@ -197,14 +197,14 @@ export function registerAgentCommands(program, {
     .description('Discard an Annotation the user intentionally rejected (retained as history)')
     .argument('<id>', 'Annotation ID')
     .option('--owner <owner>', 'Required when the Annotation is claimed')
-    .option('--url <url>', 'Optional loopback project scope')
+    .option('--url <url>', 'Optional loopback or local file project scope')
     .action(run((id, options) => ['discard_annotation', { id, owner: options.owner, url: options.url }]));
 
   program
     .command('dismiss-notice')
     .description('Dismiss the active Work Notice without changing Pending status')
     .argument('<id>', 'Annotation ID')
-    .option('--url <url>', 'Optional loopback project scope')
+    .option('--url <url>', 'Optional loopback or local file project scope')
     .action(run((id, options) => ['dismiss_work_notice', { id, url: options.url }]));
 
   program
@@ -219,15 +219,15 @@ export function registerAgentCommands(program, {
 
   program
     .command('delete-project')
-    .description('Preview, then permanently remove, every Annotation in one loopback project scope')
-    .argument('<url>', 'Project scope, e.g. http://localhost:3000/*')
+    .description('Preview, then permanently remove, every Annotation in one loopback or local file project scope')
+    .argument('<url>', 'Project scope, e.g. http://localhost:3000/* or file:///path/to/site/*')
     .option('--yes', 'Delete instead of previewing')
     .action(run((url, options) => ['delete_project_annotations', { url_pattern: url, confirm: options.yes === true }]));
 
   program
     .command('export')
     .description('Export Queue Annotations as JSON or Markdown, without image bytes')
-    .argument('[url]', 'Optional loopback project scope')
+    .argument('[url]', 'Optional loopback or local file project scope')
     .option('--format <format>', 'json or markdown', oneOf('--format', ['json', 'markdown']))
     .option('--status <status>', `Filter by status: ${STATUSES.join(', ')}`, oneOf('--status', STATUSES))
     .action(run((url, options) => ['export_annotations', { url, format: options.format, status: options.status }]));

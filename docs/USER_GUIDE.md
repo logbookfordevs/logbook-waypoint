@@ -47,7 +47,7 @@ Load the extension:
 3. Choose **Load unpacked**.
 4. Select `packages/extension/.output/chrome-mv3/`.
 
-Local development origins such as `localhost`, `127.0.0.1`, `.local`, and `.test` are available to the extension by default. On another HTTP or HTTPS site, open Waypoint settings and use **Site access → Enable**. Refresh the page after granting access. When persistent access already exists, the setting reads **Enabled** instead of asking again.
+Local development origins such as `localhost`, `127.0.0.1`, `.local`, and `.test` are available to the extension by default. HTML files opened from disk (`file://`) also work once you turn on **Allow access to file URLs** for Waypoint in `chrome://extensions`; the Waypoint popup links there when it is off. Agents read those Annotations with the file's URL, such as `waypoint read file:///path/to/site/*`. On another HTTP or HTTPS site, open Waypoint settings and use **Site access → Enable**. Refresh the page after granting access. When persistent access already exists, the setting reads **Enabled** instead of asking again.
 
 ## Create an Annotation
 

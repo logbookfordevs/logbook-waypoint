@@ -34,7 +34,7 @@ import { ALLOWED_IMAGE_MIME_TYPES, AttachmentStore } from './attachment-store.js
 import { encodeAnnotationsExport } from './export-codec.js';
 import { inspectAnnotation } from './annotation-inspection.js';
 import { summarizeAnnotation } from './annotation-summary.js';
-import { createProjectScope, isLoopbackProjectUrl, matchesProjectScope } from './project-scope.js';
+import { createProjectScope, isProjectUrl, matchesProjectScope, projectBase } from './project-scope.js';
 import { PRODUCT_IDENTITY } from './product-identity.js';
 import { toReadAnnotation } from './annotation-projection.js';
 import {
@@ -869,7 +869,7 @@ export class LocalAnnotationsServer {
     let filtered = annotations;
 
     if (id !== undefined) {
-      filtered = filtered.filter(annotation => annotation.id === id && isLoopbackProjectUrl(annotation.url));
+      filtered = filtered.filter(annotation => annotation.id === id && isProjectUrl(annotation.url));
     }
 
     if (status !== 'all') {
@@ -883,17 +883,12 @@ export class LocalAnnotationsServer {
     // Group annotations by base URL for better context
     const groupedByProject = {};
     filtered.forEach(annotation => {
-      try {
-        const baseUrl = new URL(annotation.url).origin;
-        const projectScope = createProjectScope(`${baseUrl}/*`);
-        if (!annotationMatchesProjectScope(annotation, projectScope)) return;
-        if (!groupedByProject[baseUrl]) {
-          groupedByProject[baseUrl] = [];
-        }
-        groupedByProject[baseUrl].push(annotation);
-      } catch (e) {
-        // Handle invalid URLs gracefully
+      const baseUrl = projectBase(annotation.url);
+      if (baseUrl === null) return;
+      if (!groupedByProject[baseUrl]) {
+        groupedByProject[baseUrl] = [];
       }
+      groupedByProject[baseUrl].push(annotation);
     });
 
     // Build project info for better context
