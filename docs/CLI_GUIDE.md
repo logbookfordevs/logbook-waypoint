@@ -64,7 +64,7 @@ Reading, inspection, screenshots, attachments, and export are side-effect-free: 
 
 Waypoint does not push new work to the agent. After annotating, ask the agent to read Waypoint, for example “Read my Waypoint annotations and implement them.” The agent then runs `waypoint read <url>`.
 
-In T3 Code, the extension can send that request for you. **Send to T3** on the toolbar queues a short message naming the project scope into a thread you pick, covering every pending Annotation in that project. The message carries no Annotation content, so the agent still reads the work with `waypoint read`. See [Nudge a T3 Code thread](#nudge-a-t3-code-thread).
+In T3 Code, the extension can send the work itself. **Send to T3** on the toolbar sends a thread you pick every pending Annotation in the project: each comment with its element, selector, viewport, source hint and element edits, plus Target screenshots as images. The agent can start from the message and claims each ID with the CLI; `waypoint inspect` stays available for the full captured context. See [Send to a T3 Code thread](#send-to-a-t3-code-thread).
 
 Variant cancellation is also detected by reading. An Annotation that previously had an unresolved Variant Set and is now Pending without `variant_request` means the user cancelled the comparison. That is a user decision, not lost work.
 
@@ -251,7 +251,7 @@ Use `variants replace` when generated candidates need revision. Replacement vali
 
 Candidate generation and source edits belong to the coding agent. Structural alternatives may use temporary source Scaffold written in the project's styling system, such as Tailwind classes or styled-components, with each candidate's scoped CSS only selecting which candidate is visible. Waypoint owns the stored set and the Keep or Cancel decision; the coding agent removes temporary source and comparison logic before completing the work. The application should not add an independent variant selector.
 
-## Nudge a T3 Code thread
+## Send to a T3 Code thread
 
 Connect once per T3 environment. In T3 Settings → Connections, copy the MCP URL, then run:
 
@@ -261,13 +261,21 @@ waypoint t3 login --url http://127.0.0.1:3773/mcp
 
 T3 opens its sign-in page. Choose a permission level at least as high as the threads you will nudge: most agent threads run in full access, and a lower grant (such as auto or supervised) cannot send into them. The picker marks full-access threads, and a refused send explains how to sign in again. The grant is saved privately under `~/.logbook-waypoint/t3/` and takes effect without restarting the server. `waypoint t3 status` shows the connection. `waypoint t3 logout` revokes the sign-in in T3 and then forgets it here; add `--local-only` to forget it without contacting T3. Signing in again revokes the previous sign-in once the new one succeeds.
 
-Turn on **Settings → Send to T3 Code** to add the toolbar button. Each click lists recent T3 threads so you confirm where the work goes. Open threads come before settled ones, and within each group threads from the T3 project that owns the page come first: a local file inside the project folder, or a dev server whose port matches the project's preview URL. The thread you used last for that project is preselected unless it has settled. Waypoint syncs, then queues one message into the thread:
+Turn on **Settings → Send to T3 Code** to add the toolbar button. Each click lists recent open T3 threads so you confirm where the work goes; settled threads are left out. Threads from the T3 project that owns the page come first: a local file inside the project folder, or a dev server whose port matches the project's preview URL. The thread you used last for that project is preselected while it is still open. Waypoint syncs and drafts one message from the project's Pending Annotations; open **Message** in the picker to review or edit it before sending:
 
 ```text
-Waypoint: annotations are ready for <scope>. Use the waypoint skill to read them (`waypoint read <scope>`) and work through them.
+Waypoint · 2 pending annotations · file:///Users/me/site/*
+
+1. `waypoint_…` on /report.html · viewport 390×844
+   > This button wraps on mobile
+   - <button.cta> "Start free trial" · `main > .hero button` · 120×40 · Hero (src/Hero.tsx:12-30)
+   - Screenshot: image 1
+   - Element edits: marginTop: 2px → 0px
+
+Use the waypoint skill: claim each ID before editing, resolve it when done. `waypoint inspect <id>` has the full captured context.
 ```
 
-It never steers or interrupts a running turn, and it remembers the chosen thread for that scope. Only the extension can call these routes; local web pages cannot.
+Tick **Mark done when sent** (unchecked each time) when the notes need no tracking, such as questions on a lesson: once T3 accepts the message, Waypoint resolves them itself and the message drops their IDs and the claim instruction. Design Actions and Variant requests stay Pending for the agent. Up to 8 Target screenshots travel as image attachments, numbered as in the message. The first 20 Annotations are written out in full; any more are listed by ID. Design Actions, Variant requests and image attachments point to `waypoint inspect` for that Annotation. A message without screenshots is queued after any running turn and never steers it. Waypoint remembers the chosen thread for that scope. Only the extension can call these routes; local web pages cannot.
 
 ## Related contracts
 

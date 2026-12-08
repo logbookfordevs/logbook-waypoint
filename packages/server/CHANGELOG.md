@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Next Release
 
+### Changed
+- The T3 send now composes the message from the project's Pending Annotations (comment, element, selector, viewport, source hint and element edits) and uploads up to eight Target screenshots to T3 as image attachments. `POST /api/t3/draft` returns the message for review, and `POST /api/t3/nudge` accepts an edited `message` with the drafted `annotationIds`. Both stay extension-only. A repeated request with the same retry key reuses the first attempt, and uploads are discarded when the send fails.
+
 ## [0.3.1] - 2026-12-02
 
 ### Added

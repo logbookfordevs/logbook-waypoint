@@ -1,11 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 
 import { Client, StreamableHTTPClientTransport, UnauthorizedError } from '@modelcontextprotocol/client';
 
 import { isProjectUrl, projectBase } from './project-scope.js';
+import { MAX_T3_MESSAGE_LENGTH, MAX_T3_SCREENSHOTS } from './t3-message.js';
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const THREAD_ID = /^[A-Za-z0-9:_-]{1,256}$/;
@@ -97,7 +99,7 @@ export function rankThreads(pageUrl, threads, projects) {
   const byRecency = (left, right) => String(right.updatedAt).localeCompare(String(left.updatedAt));
 
   return threads
-    .filter(thread => THREAD_ID.test(thread?.threadId ?? '') && !thread.parentThreadId)
+    .filter(thread => THREAD_ID.test(thread?.threadId ?? '') && !thread.parentThreadId && thread.settled !== true)
     .map(thread => ({
       threadId: thread.threadId,
       title: thread.title || 'Untitled thread',
@@ -105,12 +107,10 @@ export function rankThreads(pageUrl, threads, projects) {
       projectTitle: projectTitles.get(thread.projectId) ?? null,
       updatedAt: thread.updatedAt,
       suggested: suggestedProjects.has(thread.projectId),
-      settled: thread.settled === true,
       fullAccess: thread.runtimeMode === 'full-access',
     }))
     .sort((left, right) => (
-      Number(left.settled) - Number(right.settled)
-      || Number(right.suggested) - Number(left.suggested)
+      Number(right.suggested) - Number(left.suggested)
       || byRecency(left, right)
     ))
     .slice(0, MAX_THREADS);
@@ -202,6 +202,7 @@ export class T3Connection {
     this.file = path.join(directory, 'connection.json');
     this.connect = connect;
     this.fetch = fetchImpl;
+    this.inFlight = new Map();
   }
 
   async revoke(credentials) {
@@ -264,7 +265,7 @@ export class T3Connection {
     const scope = nudgeScope(pageUrl);
     return this.withRpc(async rpc => {
       const [threadPage, projectPage] = await Promise.all([
-        rpc.call('t3_thread_list', { allProjects: true, limit: 50 }),
+        rpc.call('t3_thread_list', { allProjects: true, limit: 100 }),
         rpc.call('t3_project_list', { limit: 100 }),
       ]);
       const threads = Array.isArray(threadPage?.threads) ? threadPage.threads : [];
@@ -273,28 +274,86 @@ export class T3Connection {
     });
   }
 
-  async nudge({ threadId, pageUrl, requestId }) {
+  async nudge({ threadId, pageUrl, requestId, message, screenshots = [] }) {
     if (typeof threadId !== 'string' || !THREAD_ID.test(threadId)) throw new TypeError('Invalid T3 thread ID');
     if (typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) throw new TypeError('Invalid nudge request ID');
+    if (message !== undefined && (typeof message !== 'string' || !message.trim() || message.length > MAX_T3_MESSAGE_LENGTH)) {
+      throw new TypeError('The T3 message must be non-empty text under 100,000 characters');
+    }
+    if (!Array.isArray(screenshots) || screenshots.length > MAX_T3_SCREENSHOTS) throw new TypeError('Too many screenshots for one T3 message');
     const scope = nudgeScope(pageUrl);
+
+    // T3's attachment send has no retry key, so a repeated request reuses the first attempt instead of posting twice.
+    const key = `${threadId}:${requestId}`;
+    if (!this.inFlight.has(key)) {
+      const attempt = this.deliver({ threadId, scope, requestId, message: message ?? nudgeMessage(scope), screenshots });
+      this.inFlight.set(key, attempt);
+      attempt.catch(() => this.inFlight.delete(key));
+      if (this.inFlight.size > 50) this.inFlight.delete(this.inFlight.keys().next().value);
+    }
+    return this.inFlight.get(key);
+  }
+
+  async deliver({ threadId, scope, requestId, message, screenshots }) {
     return this.withRpc(async rpc => {
       let sent;
       try {
-        sent = await rpc.call('t3_thread_send', {
-          threadId,
-          message: nudgeMessage(scope),
-          mode: 'queue',
-          clientRequestId: `waypoint-${requestId}`,
-        });
+        if (screenshots.length) {
+          const attachments = await this.upload(rpc, new URL(this.read().endpoint), screenshots);
+          sent = await rpc.call('t3_thread_send_attachments', { threadId, message, attachments }).catch(async error => {
+            await Promise.all(attachments.map(({ id }) => rpc.call('t3_attachment_discard', { attachmentId: id }).catch(() => {})));
+            throw error;
+          });
+        } else {
+          sent = await rpc.call('t3_thread_send', {
+            threadId,
+            message,
+            mode: 'queue',
+            clientRequestId: `waypoint-${requestId}`,
+          });
+        }
       } catch (error) {
         if (String(error?.message).includes('runtime_mode_escalation_denied')) {
           throw new T3AccessError();
         }
         throw error;
       }
-      if (sent?.threadId !== threadId) throw new Error('T3 did not queue the nudge into the selected thread.');
-      return { scope, threadId, delivery: sent.delivery ?? null, status: sent.status ?? null };
+      if (sent?.threadId !== undefined && sent.threadId !== threadId) throw new Error('T3 did not deliver the message to the selected thread.');
+      return {
+        scope,
+        threadId,
+        delivery: sent?.delivery ?? null,
+        status: sent?.status ?? null,
+        screenshotCount: screenshots.length,
+      };
     });
+  }
+
+  async upload(rpc, endpoint, screenshots) {
+    const preparedIds = [];
+    const attachments = [];
+    try {
+      for (const screenshot of screenshots) {
+        const content = await readFile(screenshot.path);
+        const upload = { type: 'image', name: screenshot.name, mimeType: screenshot.mimeType, sizeBytes: content.byteLength };
+        const ticket = await rpc.call('t3_attachment_prepare_upload', { upload });
+        if (typeof ticket?.attachmentId !== 'string') throw new Error('T3 did not prepare the screenshot upload.');
+        preparedIds.push(ticket.attachmentId);
+
+        const target = ticket.uploadUrl ? new URL(ticket.uploadUrl) : new URL(ticket.relativeUrl, endpoint);
+        const response = await this.fetch(target, {
+          method: 'POST',
+          headers: { 'Content-Type': screenshot.mimeType },
+          body: content,
+        });
+        if (!response.ok) throw new Error(`T3 refused a screenshot upload (${response.status})`);
+        attachments.push({ ...upload, id: ticket.attachmentId });
+      }
+      return attachments;
+    } catch (error) {
+      await Promise.all(preparedIds.map(attachmentId => rpc.call('t3_attachment_discard', { attachmentId }).catch(() => {})));
+      throw error;
+    }
   }
 
   async login(endpointValue, openAuthorization, { timeoutMs = 300_000 } = {}) {

@@ -26,7 +26,7 @@ Treat `localhost` and `127.0.0.1` as aliases. Preserve the port. For HTML opened
 
 ## Intake without payload waste
 
-Start with `waypoint read <url>`, or `waypoint read --id <id>` for one Annotation. Its Survey summary contains the selector, comment, compact styles, Target context, and source identity normally needed to locate the source. Run `waypoint inspect <id...>` only when layout, cascade, placement, ancestry, or source identity remains ambiguous; batch the IDs being implemented together. Run `waypoint screenshot <id>` only when visual evidence is necessary: it returns a local image path to open with your image reader.
+Start with `waypoint read <url>`, or `waypoint read --id <id>` for one Annotation. A message headed `Waypoint · N annotations` (sent from the toolbar) is already the Survey, with any attached images as its numbered screenshots: claim the IDs it lists; entries without an ID are already done, so answer or apply them directly. The Survey summary contains the selector, comment, compact styles, Target context, and source identity normally needed to locate the source. Run `waypoint inspect <id...>` only when layout, cascade, placement, ancestry, or source identity remains ambiguous; batch the IDs being implemented together. Run `waypoint screenshot <id>` only when visual evidence is necessary: it returns a local image path to open with your image reader.
 
 Waypoint has no background feed. New Annotations reach you when the user asks you to read Waypoint again; read the same URL to pick them up.
 

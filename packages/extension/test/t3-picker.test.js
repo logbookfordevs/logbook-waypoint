@@ -18,16 +18,26 @@ async function openPicker({ pending = 2, threads = { connected: true, scope: 'ht
   window.innerHeight = 900;
   window.innerWidth = 1200;
   const root = window.document.querySelector('#root');
-  const calls = { threads: 0, sends: [] };
+  const calls = { threads: 0, sends: [], payloads: [] };
   const context = vm.createContext({
     window,
     document: window.document,
     WaypointShadowHost: { getRoot: () => root },
-    WaypointAnnotationStatus: { isActionable: annotation => annotation.status === 'pending' },
     WaypointAPI: {
-      loadProjectAnnotations: async () => Array.from({ length: pending }, (_, index) => ({ id: `a${index}`, status: 'pending' })),
+      getT3Draft: async () => ({
+        scope: 'http://localhost:3000/*',
+        message: 'Waypoint · draft message',
+        markDoneMessage: 'Waypoint · done message',
+        markDoneCount: pending,
+        annotationIds: Array.from({ length: pending }, (_, index) => `a${index}`),
+        screenshotCount: pending ? 1 : 0,
+      }),
       getT3Threads: async () => { calls.threads += 1; return threads; },
-      sendToT3: async threadId => { calls.sends.push(threadId); return { connected: true, delivery: 'queued' }; },
+      sendToT3: async (threadId, payload) => {
+        calls.sends.push(threadId);
+        calls.payloads.push(payload);
+        return { connected: true, annotationCount: payload.annotationIds.length, screenshotCount: 1 };
+      },
     },
     globalThis: null,
   });
@@ -36,7 +46,7 @@ async function openPicker({ pending = 2, threads = { connected: true, scope: 'ht
   const opener = window.document.querySelector('#opener');
   opener.getBoundingClientRect = () => ({ top: 20, bottom: 56, right: 1180 });
   await context.WaypointT3Picker.toggle(opener);
-  return { root, calls, opener };
+  return { root, calls, opener, window };
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -53,21 +63,7 @@ test('the picker always asks, preselecting the remembered thread', async () => {
   panel.querySelector('.waypoint-t3-send').click();
   await settle();
   assert.deepEqual(calls.sends, ['thread-other']);
-  assert.match(panel.textContent, /Asked “Fix auth refresh” to read 2 pending annotations/);
-});
-
-test('a settled thread is never preselected, even when remembered', async () => {
-  const threads = [
-    { threadId: 'thread-done', title: 'Finished work', projectTitle: 'Site', status: 'completed', suggested: true, settled: true },
-    ...THREADS,
-  ];
-  const { root } = await openPicker({
-    threads: { connected: true, scope: 'http://localhost:3000/*', threads, lastThreadId: 'thread-done' },
-  });
-
-  const panel = root.querySelector('.waypoint-t3-panel');
-  assert.equal(panel.querySelector('input:checked').value, 'thread-site');
-  assert.match(panel.querySelector('.is-settled').textContent, /settled/);
+  assert.match(panel.textContent, /Sent 2 annotations and 1 screenshot to “Fix auth refresh”/);
 });
 
 test('without a remembered thread, the picker preselects the page project and sends on confirm', async () => {
@@ -81,7 +77,7 @@ test('without a remembered thread, the picker preselects the page project and se
   panel.querySelector('.waypoint-t3-send').click();
   await settle();
   assert.deepEqual(calls.sends, ['thread-site']);
-  assert.match(panel.textContent, /Asked “Polish landing page” to read 2 pending annotations/);
+  assert.match(panel.textContent, /Sent 2 annotations and 1 screenshot to “Polish landing page”/);
 });
 
 test('nothing pending means no T3 call at all', async () => {
@@ -102,4 +98,48 @@ test('the toolbar button toggles the popover and reports its state', async () =>
   root.querySelector('.waypoint-t3-panel').onkeydown({ key: 'Escape' });
   assert.equal(root.querySelector('.waypoint-t3-panel'), null);
   assert.equal(opener.getAttribute('aria-expanded'), 'false');
+});
+
+test('the message is previewed, editable, and sent as edited with the drafted annotations', async () => {
+  const { root, calls } = await openPicker();
+  const panel = root.querySelector('.waypoint-t3-panel');
+  assert.match(panel.querySelector('.waypoint-t3-preview summary').textContent, /2 annotations · 1 screenshot/);
+
+  const field = panel.querySelector('.waypoint-t3-message');
+  assert.equal(field.value, 'Waypoint · draft message');
+  field.value = 'Waypoint · draft message\nKeep the brand color.';
+  panel.querySelector('.waypoint-t3-send').click();
+  await settle();
+
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.payloads)), [{
+    message: 'Waypoint · draft message\nKeep the brand color.',
+    annotationIds: ['a0', 'a1'],
+    markDone: false,
+  }]);
+});
+
+test('an emptied message is not sent', async () => {
+  const { root, calls } = await openPicker();
+  const panel = root.querySelector('.waypoint-t3-panel');
+  panel.querySelector('.waypoint-t3-message').value = '   ';
+  panel.querySelector('.waypoint-t3-send').click();
+  await settle();
+  assert.deepEqual(calls.sends, []);
+  assert.match(panel.querySelector('.waypoint-t3-feedback').textContent, /empty/);
+});
+
+test('mark done starts unchecked and, when ticked, swaps in the done message and asks the server to mark them', async () => {
+  const { root, calls, window } = await openPicker();
+  const panel = root.querySelector('.waypoint-t3-panel');
+  const checkbox = panel.querySelector('.waypoint-t3-mark-done');
+  assert.notEqual(checkbox.checked, true);
+
+  checkbox.checked = true;
+  checkbox.dispatchEvent(new window.Event('change'));
+  assert.equal(panel.querySelector('.waypoint-t3-message').value, 'Waypoint · done message');
+
+  panel.querySelector('.waypoint-t3-send').click();
+  await settle();
+  assert.equal(calls.payloads[0].markDone, true);
+  assert.equal(calls.payloads[0].message, 'Waypoint · done message');
 });

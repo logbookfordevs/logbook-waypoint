@@ -32,12 +32,23 @@ var WaypointT3Nudge = (() => {
       return { connected: true, scope: result.scope, threads: result.threads, lastThreadId: known ? lastThreadId : null };
     }
 
-    async function send(pageUrl, threadId) {
+    async function draft(pageUrl) {
+      await syncAnnotations();
+      const result = await request('/api/t3/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page: pageUrl }),
+      });
+      if (result.notConnected) return { connected: false, error: result.error };
+      return { connected: true, ...result };
+    }
+
+    async function send(pageUrl, threadId, { message, annotationIds, markDone = false } = {}) {
       await syncAnnotations();
       const result = await request('/api/t3/nudge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ threadId, page: pageUrl, requestId: randomId() }),
+        body: JSON.stringify({ threadId, page: pageUrl, requestId: randomId(), message, annotationIds, markDone }),
       });
       if (result.notConnected) return { connected: false, error: result.error };
       const targets = await rememberedTargets();
@@ -45,7 +56,7 @@ var WaypointT3Nudge = (() => {
       return { connected: true, ...result };
     }
 
-    return { threads, send };
+    return { threads, draft, send };
   }
 
   return { create };
