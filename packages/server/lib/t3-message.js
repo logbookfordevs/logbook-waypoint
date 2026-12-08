@@ -6,6 +6,7 @@ export const MAX_T3_MESSAGE_LENGTH = 100_000;
 const MAX_DETAILED_ANNOTATIONS = 20;
 const MAX_COMMENT_LENGTH = 2_000;
 const MAX_TEXT_SNIPPET = 80;
+const MAX_QUOTE_LENGTH = 300;
 
 function truncate(value, length) {
   const text = String(value ?? '').trim();
@@ -52,7 +53,15 @@ function sizeLabel(target) {
   return `${Math.round(position.width)}×${Math.round(position.height)}`;
 }
 
+function quoteLine(target) {
+  const context = target.element_context ?? {};
+  const classes = Array.isArray(context.classes) ? context.classes.slice(0, 2).map(name => `.${name}`).join('') : '';
+  const where = [`<${context.tag || 'element'}${classes}>`, target.selector ? `\`${target.selector}\`` : null].filter(Boolean).join(' · ');
+  return `On "${truncate(oneLine(target.text_quote.exact), MAX_QUOTE_LENGTH)}" in ${where}`;
+}
+
 function targetLine(target) {
+  if (target?.text_quote?.exact) return quoteLine(target);
   const parts = [elementLabel(target)];
   if (target?.selector) parts.push(`\`${target.selector}\``);
   const size = sizeLabel(target);
@@ -93,28 +102,32 @@ function quoteComment(comment) {
   return text.split('\n').map(line => `   > ${line}`).join('\n');
 }
 
-export function canMarkDoneOnSend(annotation) {
-  return annotation.design_intent === undefined
+export function isNote(annotation) {
+  return annotation.note === true
+    && annotation.design_intent === undefined
     && annotation.variant_intent === undefined
     && annotation.variant_request === undefined;
 }
 
 function footer({ tracked, done }) {
-  if (!tracked) return 'These are already marked done in Waypoint; nothing to claim or resolve.';
+  if (!tracked) return 'These are notes, marked done in Waypoint once sent; nothing to claim or resolve.';
   const lifecycle = 'Use the waypoint skill: claim each listed ID before editing, resolve it when done.';
-  const rest = done ? ' Entries without an ID are already marked done.' : '';
+  const rest = done ? ' Entries without an ID are notes, marked done once sent.' : '';
   return `${lifecycle}${rest} \`waypoint inspect <id>\` has the full captured context.`;
 }
 
-export function composeT3Message({ scope, annotations, markDone = false }) {
+export function composeT3Message({ scope, annotations }) {
   const screenshots = [];
   const detailed = annotations.slice(0, MAX_DETAILED_ANNOTATIONS);
   const remaining = annotations.slice(MAX_DETAILED_ANNOTATIONS);
-  const doneIds = markDone ? detailed.filter(canMarkDoneOnSend).map(annotation => annotation.id) : [];
+  const doneIds = detailed.filter(isNote).map(annotation => annotation.id);
   const markedDone = annotation => doneIds.includes(annotation.id);
-  const noun = annotations.length === 1 ? 'annotation' : 'annotations';
-  const status = doneIds.length === annotations.length ? '' : ' pending';
-  const lines = [`Waypoint · ${annotations.length}${status} ${noun} · ${scope}`, ''];
+  const taskCount = annotations.length - doneIds.length;
+  const counts = [
+    taskCount ? `${taskCount} pending ${taskCount === 1 ? 'annotation' : 'annotations'}` : null,
+    doneIds.length ? `${doneIds.length} ${doneIds.length === 1 ? 'note' : 'notes'}` : null,
+  ].filter(Boolean).join(', ');
+  const lines = [`Waypoint · ${counts} · ${scope}`, ''];
 
   detailed.forEach((annotation, index) => {
     const targets = annotationTargets(annotation);

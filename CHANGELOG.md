@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Next Release
 
 ### Changed
-- **Send to T3** now sends the annotations themselves instead of a read request: each comment with its element, selector, viewport, source hint and element edits, plus up to eight Target screenshots as images. The agent can start working from the message without running the CLI first. Open **Message** in the picker to review or edit the text before sending. The thread list shows only open threads; settled ones are left out. Tick **Mark done when sent** to have Waypoint resolve the notes itself once T3 accepts them, so the agent only reads your comments.
+- **Send to T3** now sends the annotations themselves instead of a read request: each comment with its element, selector, viewport, source hint and element edits, plus up to eight Target screenshots as images. The agent can start working from the message without running the CLI first. Open **Message** in the picker to review or edit the text before sending. The thread list shows only open threads; settled ones are left out.
+
+### Added
+- **Notes on text.** Select a passage while the toolbar is showing and choose **Annotate** to leave a note on it. The passage stays highlighted with a pin, survives edits elsewhere on the page, and reopens for editing from its pin. Notes are marked done automatically once sent to T3, so the agent only answers them; turn on **Track as task** to keep one Pending for an agent.
 
 ## [0.3.1] - 2026-12-02
 

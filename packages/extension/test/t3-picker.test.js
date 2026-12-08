@@ -27,8 +27,7 @@ async function openPicker({ pending = 2, threads = { connected: true, scope: 'ht
       getT3Draft: async () => ({
         scope: 'http://localhost:3000/*',
         message: 'Waypoint · draft message',
-        markDoneMessage: 'Waypoint · done message',
-        markDoneCount: pending,
+        noteCount: pending ? 1 : 0,
         annotationIds: Array.from({ length: pending }, (_, index) => `a${index}`),
         screenshotCount: pending ? 1 : 0,
       }),
@@ -103,7 +102,7 @@ test('the toolbar button toggles the popover and reports its state', async () =>
 test('the message is previewed, editable, and sent as edited with the drafted annotations', async () => {
   const { root, calls } = await openPicker();
   const panel = root.querySelector('.waypoint-t3-panel');
-  assert.match(panel.querySelector('.waypoint-t3-preview summary').textContent, /2 annotations · 1 screenshot/);
+  assert.match(panel.querySelector('.waypoint-t3-preview summary').textContent, /1 annotation · 1 note · 1 screenshot/);
 
   const field = panel.querySelector('.waypoint-t3-message');
   assert.equal(field.value, 'Waypoint · draft message');
@@ -114,7 +113,6 @@ test('the message is previewed, editable, and sent as edited with the drafted an
   assert.deepEqual(JSON.parse(JSON.stringify(calls.payloads)), [{
     message: 'Waypoint · draft message\nKeep the brand color.',
     annotationIds: ['a0', 'a1'],
-    markDone: false,
   }]);
 });
 
@@ -126,20 +124,4 @@ test('an emptied message is not sent', async () => {
   await settle();
   assert.deepEqual(calls.sends, []);
   assert.match(panel.querySelector('.waypoint-t3-feedback').textContent, /empty/);
-});
-
-test('mark done starts unchecked and, when ticked, swaps in the done message and asks the server to mark them', async () => {
-  const { root, calls, window } = await openPicker();
-  const panel = root.querySelector('.waypoint-t3-panel');
-  const checkbox = panel.querySelector('.waypoint-t3-mark-done');
-  assert.notEqual(checkbox.checked, true);
-
-  checkbox.checked = true;
-  checkbox.dispatchEvent(new window.Event('change'));
-  assert.equal(panel.querySelector('.waypoint-t3-message').value, 'Waypoint · done message');
-
-  panel.querySelector('.waypoint-t3-send').click();
-  await settle();
-  assert.equal(calls.payloads[0].markDone, true);
-  assert.equal(calls.payloads[0].message, 'Waypoint · done message');
 });

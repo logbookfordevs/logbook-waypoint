@@ -77,22 +77,26 @@ test('element edits made in the browser are spelled out inline', () => {
   assert.doesNotMatch(message, /inspect waypoint_1750000000000_note00001/);
 });
 
-test('annotations marked done on send carry only the comment, with no lifecycle work for the agent', () => {
-  const { message, doneIds } = composeT3Message({ scope: SCOPE, annotations: [annotation(1), annotation(2)], markDone: true });
+test('notes on quoted text carry only the quote and the comment, with no lifecycle work for the agent', () => {
+  const quoted = { text_quote: { exact: 'Camera  Settings1 → Focus Area', prefix: '', suffix: '' }, selector: 'main > p', element_context: { tag: 'p', classes: ['lede'] } };
+  const note = index => annotation(index, { note: true, targets: [quoted] });
+  const { message, doneIds } = composeT3Message({ scope: SCOPE, annotations: [note(1), note(2)] });
 
-  assert.deepEqual(doneIds, [annotation(1).id, annotation(2).id]);
-  assert.match(message, /^Waypoint · 2 annotations · /);
+  assert.deepEqual(doneIds, [note(1).id, note(2).id]);
+  assert.match(message, /^Waypoint · 2 notes · /);
   assert.match(message, /1\. on \/report\.html/);
+  assert.match(message, /- On "Camera Settings1 → Focus Area" in <p\.lede> · `main > p`/);
   assert.doesNotMatch(message, /`waypoint_1750000000000_note0000[12]`/);
-  assert.match(message, /already marked done in Waypoint; nothing to claim or resolve/);
+  assert.match(message, /These are notes, marked done in Waypoint once sent; nothing to claim or resolve\./);
 });
 
-test('Design Actions and Variant requests stay tracked even when the rest are marked done', () => {
-  const designAction = annotation(1, { design_intent: { schema_version: 1, workflow: 'impeccable', action: 'polish' } });
-  const { message, doneIds } = composeT3Message({ scope: SCOPE, annotations: [designAction, annotation(2)], markDone: true });
+test('tasks keep their IDs next to notes, and a note with a Design Action stays a task', () => {
+  const designNote = annotation(1, { note: true, design_intent: { schema_version: 1, workflow: 'impeccable', action: 'polish' } });
+  const { message, doneIds } = composeT3Message({ scope: SCOPE, annotations: [designNote, annotation(2, { note: true })] });
 
   assert.deepEqual(doneIds, [annotation(2).id]);
+  assert.match(message, /^Waypoint · 1 pending annotation, 1 note · /);
   assert.match(message, /1\. `waypoint_1750000000000_note00001` on/);
   assert.match(message, /2\. on \/report\.html/);
-  assert.match(message, /claim each listed ID before editing, resolve it when done\. Entries without an ID are already marked done\./);
+  assert.match(message, /Entries without an ID are notes, marked done once sent\./);
 });

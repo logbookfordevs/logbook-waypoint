@@ -43,12 +43,12 @@ var WaypointT3Nudge = (() => {
       return { connected: true, ...result };
     }
 
-    async function send(pageUrl, threadId, { message, annotationIds, markDone = false } = {}) {
+    async function send(pageUrl, threadId, { message, annotationIds } = {}) {
       await syncAnnotations();
       const result = await request('/api/t3/nudge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ threadId, page: pageUrl, requestId: randomId(), message, annotationIds, markDone }),
+        body: JSON.stringify({ threadId, page: pageUrl, requestId: randomId(), message, annotationIds }),
       });
       if (result.notConnected) return { connected: false, error: result.error };
       const targets = await rememberedTargets();

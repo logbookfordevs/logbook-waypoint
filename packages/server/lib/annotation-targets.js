@@ -13,6 +13,7 @@ const TARGET_KEYS = [
   'screenshot',
   'parent_chain',
   'badge_offset',
+  'text_quote',
 ];
 
 function targetIdentity(target, index) {

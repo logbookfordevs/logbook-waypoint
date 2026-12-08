@@ -1427,8 +1427,6 @@ input, textarea { caret-color: var(--waypoint-selection); }
 .waypoint-t3-preview summary:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 2px; border-radius: 4px; }
 .waypoint-t3-message { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px 9px; resize: vertical; border: 1px solid var(--waypoint-outline); border-radius: 7px; background: var(--waypoint-surface-2); color: var(--waypoint-text-primary); font-family: var(--waypoint-font-mono); font-size: 11.5px; line-height: 1.45; }
 .waypoint-t3-message:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 1px; }
-.waypoint-t3-option { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--waypoint-text-primary); font-size: var(--waypoint-type-support); cursor: pointer; }
-.waypoint-t3-option input { margin: 0; accent-color: var(--waypoint-accent-ink); }
 .waypoint-t3-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .waypoint-t3-feedback { flex: 1; min-width: 0; color: var(--waypoint-text-primary); }
 
@@ -1446,6 +1444,52 @@ input, textarea { caret-color: var(--waypoint-selection); }
 
 .waypoint-t3-send:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 2px; }
 .waypoint-t3-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.waypoint-note-bubble {
+  position: fixed;
+  z-index: 101;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--waypoint-radius-full);
+  background: var(--waypoint-accent);
+  color: var(--waypoint-on-accent);
+  font-family: inherit;
+  font-size: var(--waypoint-type-support);
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(35, 46, 40, 0.22);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: waypoint-slide-up 0.14s ease forwards;
+}
+.waypoint-note-bubble:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 2px; }
+
+.waypoint-note-composer {
+  position: fixed;
+  z-index: 101;
+  display: grid;
+  gap: 10px;
+  width: min(320px, calc(100vw - 24px));
+  padding: 12px;
+  border-radius: var(--waypoint-radius-md);
+  background: var(--waypoint-surface-1);
+  color: var(--waypoint-text-primary);
+  box-shadow: 0 18px 50px rgba(35, 46, 40, 0.2), 0 3px 10px rgba(35, 46, 40, 0.1);
+  pointer-events: auto;
+  animation: waypoint-slide-up 0.18s ease forwards;
+}
+.waypoint-note-quote { margin: 0; padding: 2px 0 2px 10px; border-left: 3px solid rgba(202, 138, 4, 0.8); color: var(--waypoint-text-secondary); font-size: var(--waypoint-type-meta); line-height: 1.45; overflow-wrap: anywhere; }
+.waypoint-note-input { box-sizing: border-box; width: 100%; padding: 8px 9px; resize: vertical; border: 1px solid var(--waypoint-outline); border-radius: 7px; background: var(--waypoint-surface-2); color: var(--waypoint-text-primary); font-family: inherit; font-size: var(--waypoint-type-support); line-height: 1.45; }
+.waypoint-note-input:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 1px; }
+.waypoint-note-track { display: flex; align-items: center; gap: 8px; color: var(--waypoint-text-secondary); font-size: var(--waypoint-type-meta); cursor: pointer; }
+.waypoint-note-track input { margin: 0; accent-color: var(--waypoint-accent-ink); }
+.waypoint-note-actions { display: flex; align-items: center; gap: 8px; }
+.waypoint-note-feedback { flex: 1; min-width: 0; font-size: var(--waypoint-type-meta); }
+.waypoint-note-actions button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--waypoint-text-primary); font-family: inherit; font-size: var(--waypoint-type-support); font-weight: 600; cursor: pointer; }
+.waypoint-note-actions button:hover { background: var(--waypoint-surface-3); }
+.waypoint-note-actions .waypoint-note-save { background: var(--waypoint-accent); color: var(--waypoint-on-accent); font-weight: 700; }
+.waypoint-note-actions .waypoint-note-delete { color: var(--waypoint-danger); }
+.waypoint-note-actions button:focus-visible { outline: 2px solid var(--waypoint-accent-ink); outline-offset: 2px; }
 
 .waypoint-queue-views {
   display: grid;

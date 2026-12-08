@@ -251,7 +251,7 @@ export const documentationPages: DocumentationPage[] = [
         heading: 'Send work to a T3 Code thread',
         paragraphs: [
           'If you use T3 Code, Waypoint can make the read request for you. Connect once with the MCP URL from T3 Settings → Connections, and approve Full access in T3 when your agent threads run in full access; a lower grant cannot send into them.',
-          'Then turn on Settings → Send to T3 Code in the extension. The toolbar’s Send to T3 button lists your open T3 threads, with threads from the page’s T3 project first. Pick one and Send: Waypoint sends every pending Annotation in the project, each comment with its element, selector, viewport and element edits, plus up to eight Target screenshots as images. Open Message in the picker to review or edit the text first, and tick Mark done when sent when the notes need no tracking.',
+          'Then turn on Settings → Send to T3 Code in the extension. The toolbar’s Send to T3 button lists your open T3 threads, with threads from the page’s T3 project first. Pick one and Send: Waypoint sends every pending Annotation in the project, each comment with its element, selector, viewport and element edits, plus up to eight Target screenshots as images. Open Message in the picker to review or edit the text first. Notes left on selected text arrive with their quoted passage and are marked done once sent, so the agent only answers them.',
           'The agent can start from the message and claims each Annotation through the waypoint CLI, which still has the full captured context. waypoint t3 logout revokes the sign-in in T3 and forgets it on your computer.',
         ],
         code: 'waypoint t3 login --url <MCP URL from T3 Settings → Connections>\nwaypoint t3 status',

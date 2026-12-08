@@ -143,7 +143,7 @@ test('thread suggestions read T3 threads across projects', async () => {
 
 const PIXEL_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-async function serverWithAnnotations(t3) {
+async function serverWithAnnotations(t3, { note = false } = {}) {
   const { LocalAnnotationsServer } = await import('../lib/server.js');
   const directory = await mkdtemp(path.join(os.tmpdir(), 'waypoint-t3-server-'));
   const annotationsFile = path.join(directory, 'annotations.json');
@@ -157,6 +157,7 @@ async function serverWithAnnotations(t3) {
       selector: 'main > h2',
       element_context: { tag: 'h2', classes: ['title'], text: 'Plans' },
       screenshot: { data_url: PIXEL_PNG },
+      ...(note ? { note: true } : {}),
     },
     { id: 'waypoint_1750000000000_resolved1', url: 'http://localhost:3000/', comment: 'Done already', status: 'resolved' },
     { id: 'waypoint_1750000000000_otherapp1', url: 'http://localhost:4000/', comment: 'Other project', status: 'pending' },
@@ -229,7 +230,7 @@ test('the draft carries the pending comments of the page project, and the send a
   }
 });
 
-test('mark done resolves the sent annotations only after T3 accepts the message', async () => {
+test('notes are marked done only after T3 accepts the message', async () => {
   const sent = [];
   let accept = false;
   const t3 = { nudge: async args => {
@@ -237,13 +238,13 @@ test('mark done resolves the sent annotations only after T3 accepts the message'
     sent.push(args);
     return { threadId: args.threadId };
   } };
-  const { post, cleanup } = await serverWithAnnotations(t3);
-  const body = { threadId: 'thread-site', page: 'http://localhost:3000/pricing', requestId: 'abc12345', markDone: true };
+  const { post, cleanup } = await serverWithAnnotations(t3, { note: true });
+  const body = { threadId: 'thread-site', page: 'http://localhost:3000/pricing', requestId: 'abc12345' };
   const pendingIds = async () => (await (await post('/api/t3/draft', { page: 'http://localhost:3000/' })).json()).annotationIds ?? [];
   try {
     const draft = await (await post('/api/t3/draft', { page: 'http://localhost:3000/' })).json();
-    assert.equal(draft.markDoneCount, 1);
-    assert.match(draft.markDoneMessage, /nothing to claim or resolve/);
+    assert.equal(draft.noteCount, 1);
+    assert.match(draft.message, /nothing to claim or resolve/);
 
     assert.equal((await post('/api/t3/nudge', body)).status, 500);
     assert.deepEqual(await pendingIds(), ['waypoint_1750000000000_heading01']);

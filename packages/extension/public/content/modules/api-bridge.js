@@ -133,8 +133,8 @@ var WaypointAPI = (() => {
     return response;
   }
 
-  async function sendToT3(threadId, { message, annotationIds, markDone = false } = {}) {
-    const response = await chrome.runtime.sendMessage({ action: 't3Nudge', threadId, message, annotationIds, markDone });
+  async function sendToT3(threadId, { message, annotationIds } = {}) {
+    const response = await chrome.runtime.sendMessage({ action: 't3Nudge', threadId, message, annotationIds });
     if (!response?.success) throw new Error(response?.error || 'Could not send to T3 Code');
     return response;
   }

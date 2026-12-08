@@ -46,7 +46,7 @@ test('sending syncs first, queues the nudge, and remembers the thread for that s
   assert.deepEqual(requests, [{
     url: 'http://127.0.0.1:3846/api/t3/nudge',
     method: 'POST',
-    body: { threadId: 'thread-site', page: 'http://localhost:3000/account', requestId: 'request0001', markDone: false },
+    body: { threadId: 'thread-site', page: 'http://localhost:3000/account', requestId: 'request0001' },
   }]);
   assert.equal(result.delivery, 'queued');
   assert.deepEqual(JSON.parse(JSON.stringify(store.waypointT3Targets)), { 'http://localhost:3000/*': 'thread-site' });
@@ -102,7 +102,7 @@ test('drafting syncs first so the message reflects annotations made moments ago'
 test('an edited message and its drafted annotations travel with the send', async () => {
   const { nudge, requests } = await loadNudge({ responses: [[200, { scope: 'http://localhost:3000/*', threadId: 'thread-site' }]] });
 
-  await nudge.send('http://localhost:3000/', 'thread-site', { message: 'Edited', annotationIds: ['a1'], markDone: false });
+  await nudge.send('http://localhost:3000/', 'thread-site', { message: 'Edited', annotationIds: ['a1'] });
 
-  assert.deepEqual(requests[0].body, { threadId: 'thread-site', page: 'http://localhost:3000/', requestId: 'request0001', message: 'Edited', annotationIds: ['a1'], markDone: false });
+  assert.deepEqual(requests[0].body, { threadId: 'thread-site', page: 'http://localhost:3000/', requestId: 'request0001', message: 'Edited', annotationIds: ['a1'] });
 });

@@ -290,6 +290,11 @@ var WaypointAnnotationPopover = (() => {
   }
 
   async function onEditRequested({ annotation, element, targetElements, targetIndex = 0 }) {
+    if (globalThis.WaypointTextNotes?.handles(annotation)) {
+      dismiss();
+      WaypointTextNotes.edit(annotation, element);
+      return;
+    }
     WaypointInspectionMode.tempDisable();
     if (WaypointVariantPicker.handles(annotation)) {
       dismiss();
