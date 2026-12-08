@@ -1,4 +1,4 @@
-// Toolbar popover that asks a T3 Code thread to read this project's pending annotations.
+// Toolbar popover that sends this project's pending annotations, with screenshots, to a T3 Code thread.
 
 var WaypointT3Picker = (() => {
   let panel = null;
@@ -50,9 +50,9 @@ var WaypointT3Picker = (() => {
   }
 
   function renderThread(thread, checked) {
-    const meta = [thread.projectTitle, thread.settled ? 'settled' : thread.status, thread.fullAccess ? 'full access' : null].filter(Boolean).join(' · ');
+    const meta = [thread.projectTitle, thread.status, thread.fullAccess ? 'full access' : null].filter(Boolean).join(' · ');
     return `
-      <label class="waypoint-t3-thread${thread.settled ? ' is-settled' : ''}">
+      <label class="waypoint-t3-thread">
         <input type="radio" name="waypoint-t3-thread" value="${escapeHTML(thread.threadId)}" ${checked ? 'checked' : ''}>
         <span class="waypoint-t3-thread-copy">
           <strong>${escapeHTML(thread.title)}</strong>
@@ -63,12 +63,17 @@ var WaypointT3Picker = (() => {
     `;
   }
 
-  function renderSent(result, threadId, pendingCount) {
+  function plural(count, noun) {
+    return `${count} ${noun}${count === 1 ? '' : 's'}`;
+  }
+
+  function renderSent(result, threadId, sent) {
     const title = result.threads.find(thread => thread.threadId === threadId)?.title ?? 'the thread';
-    const noun = pendingCount === 1 ? 'annotation' : 'annotations';
+    const shots = sent.screenshotCount ? ` and ${plural(sent.screenshotCount, 'screenshot')}` : '';
+    const done = sent.doneCount ? `<p>Marked ${plural(sent.doneCount, 'annotation')} done.</p>` : '';
     renderMessage(`
-      <p class="waypoint-t3-sent" role="status">Asked “${escapeHTML(title)}” to read ${pendingCount} pending ${noun}.</p>
-      <p>It runs after any turn already in progress.</p>
+      <p class="waypoint-t3-sent" role="status">Sent ${plural(sent.annotationCount, 'annotation')}${shots} to “${escapeHTML(title)}”.</p>
+      ${done}
       <div class="waypoint-t3-actions">
         <button class="waypoint-t3-done" type="button">Done</button>
       </div>
@@ -77,32 +82,43 @@ var WaypointT3Picker = (() => {
     panel.querySelector('.waypoint-t3-done').focus();
   }
 
-  async function send(result, threadId, pendingCount, onFailure) {
+  async function send(result, draft, threadId, { message, markDone }, onFailure) {
     try {
-      const sent = await WaypointAPI.sendToT3(threadId);
+      const sent = await WaypointAPI.sendToT3(threadId, { message, annotationIds: draft.annotationIds, markDone });
       if (!sent.connected) {
         renderNotConnected();
         return;
       }
-      renderSent(result, threadId, pendingCount);
+      renderSent(result, threadId, {
+        annotationCount: sent.annotationCount ?? draft.annotationIds.length,
+        screenshotCount: sent.screenshotCount ?? 0,
+        doneCount: sent.doneCount ?? 0,
+      });
     } catch (error) {
       onFailure(error?.message || 'Could not send to T3 Code');
     }
   }
 
   function initialThreadId(threads, lastThreadId) {
-    const open = threads.filter(thread => !thread.settled);
-    if (open.some(thread => thread.threadId === lastThreadId)) return lastThreadId;
-    return open.find(thread => thread.suggested)?.threadId ?? null;
+    if (threads.some(thread => thread.threadId === lastThreadId)) return lastThreadId;
+    return threads.find(thread => thread.suggested)?.threadId ?? null;
   }
 
-  function renderPicker(result, pendingCount) {
+  function renderPicker(result, draft) {
     const initial = initialThreadId(result.threads, result.lastThreadId);
+    const canMarkDone = draft.markDoneCount > 0 && typeof draft.markDoneMessage === 'string';
+    const contents = [plural(draft.annotationIds.length, 'annotation'), draft.screenshotCount ? plural(draft.screenshotCount, 'screenshot') : null]
+      .filter(Boolean)
+      .join(' · ');
     renderMessage(`
-      <p>Ask a thread to read <code>${escapeHTML(result.scope)}</code>.</p>
       <div class="waypoint-t3-threads" role="radiogroup" aria-label="T3 threads">
         ${result.threads.map(thread => renderThread(thread, thread.threadId === initial)).join('')}
       </div>
+      <details class="waypoint-t3-preview">
+        <summary>Message <span>${escapeHTML(contents)}</span></summary>
+        <textarea class="waypoint-t3-message" aria-label="Message to send" spellcheck="false" rows="9">${escapeHTML(draft.message)}</textarea>
+      </details>
+      ${canMarkDone ? `<label class="waypoint-t3-option"><input type="checkbox" class="waypoint-t3-mark-done"> Mark done when sent</label>` : ''}
       <div class="waypoint-t3-actions">
         <span class="waypoint-t3-feedback" role="status" aria-live="polite"></span>
         <button class="waypoint-t3-send" type="button" ${initial ? '' : 'disabled'}>Send</button>
@@ -111,6 +127,13 @@ var WaypointT3Picker = (() => {
 
     const sendButton = panel.querySelector('.waypoint-t3-send');
     const feedback = panel.querySelector('.waypoint-t3-feedback');
+    const messageField = panel.querySelector('.waypoint-t3-message');
+    const markDoneField = panel.querySelector('.waypoint-t3-mark-done');
+    const markDone = () => markDoneField?.checked === true;
+    markDoneField?.addEventListener('change', () => {
+      const untouched = [draft.message, draft.markDoneMessage].includes(messageField.value);
+      if (untouched) messageField.value = markDone() ? draft.markDoneMessage : draft.message;
+    });
     const selected = () => panel.querySelector('input[name="waypoint-t3-thread"]:checked')?.value;
     panel.querySelectorAll('input[name="waypoint-t3-thread"]').forEach(input => {
       input.addEventListener('change', () => { sendButton.disabled = !selected(); });
@@ -118,20 +141,20 @@ var WaypointT3Picker = (() => {
     sendButton.addEventListener('click', () => {
       const threadId = selected();
       if (!threadId) return;
+      const message = messageField.value;
+      if (!message.trim()) {
+        feedback.textContent = 'The message is empty.';
+        return;
+      }
       sendButton.disabled = true;
       sendButton.textContent = 'Sending…';
-      send(result, threadId, pendingCount, message => {
-        feedback.textContent = message;
+      send(result, draft, threadId, { message, markDone: markDone() }, error => {
+        feedback.textContent = error;
         sendButton.disabled = false;
         sendButton.textContent = 'Send';
       });
     });
     (panel.querySelector('input:checked') || panel.querySelector('input'))?.focus();
-  }
-
-  async function pendingProjectCount() {
-    const annotations = await WaypointAPI.loadProjectAnnotations();
-    return annotations.filter(WaypointAnnotationStatus.isActionable).length;
   }
 
   async function open(anchor) {
@@ -151,9 +174,9 @@ var WaypointT3Picker = (() => {
     renderMessage('<p>Loading T3 threads…</p>');
 
     try {
-      const pendingCount = await pendingProjectCount();
+      const draft = await WaypointAPI.getT3Draft();
       if (!panel) return;
-      if (pendingCount === 0) {
+      if (!draft.annotationIds?.length) {
         renderMessage('<p>No pending annotations in this project yet. Annotate something first.</p>');
         return;
       }
@@ -161,10 +184,10 @@ var WaypointT3Picker = (() => {
       if (!panel) return;
       if (!result.connected) return renderNotConnected();
       if (!result.threads.length) {
-        renderMessage('<p>No T3 threads yet. Start one in T3 Code, then try again.</p>');
+        renderMessage('<p>No open T3 threads. Start one in T3 Code, then try again.</p>');
         return;
       }
-      renderPicker(result, pendingCount);
+      renderPicker(result, draft);
     } catch (error) {
       if (panel) renderMessage(`<p>${escapeHTML(error?.message || 'Could not reach T3 Code')}</p>`);
     }

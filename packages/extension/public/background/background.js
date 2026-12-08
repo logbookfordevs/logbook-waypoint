@@ -297,8 +297,14 @@ class WaypointAnnotationsBackground {
             .catch(error => sendResponse({ success: false, error: error.message }));
           break;
 
+        case 't3Draft':
+          this.t3.draft(sender?.tab?.url)
+            .then(result => sendResponse({ success: true, ...result }))
+            .catch(error => sendResponse({ success: false, error: error.message }));
+          break;
+
         case 't3Nudge':
-          this.t3.send(sender?.tab?.url, request.threadId)
+          this.t3.send(sender?.tab?.url, request.threadId, { message: request.message, annotationIds: request.annotationIds, markDone: request.markDone === true })
             .then(result => sendResponse({ success: true, ...result }))
             .catch(error => sendResponse({ success: false, error: error.message }));
           break;

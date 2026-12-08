@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -61,17 +61,16 @@ test('threads from the project that owns the page come first, then the rest by r
   assert.equal(siblingFolder.some(thread => thread.suggested), false);
 });
 
-test('settled threads stay listed but rank below every open thread', () => {
+test('settled threads are left out of the list', () => {
   const threads = [
     { threadId: 'site-settled', projectId: 'site', title: 'Old site work', settled: true, updatedAt: '2026-12-02T12:00:00Z' },
     { threadId: 'other-open', projectId: 'app', title: 'App', updatedAt: '2026-11-01T00:00:00Z' },
     { threadId: 'site-open', projectId: 'site', title: 'Site', updatedAt: '2026-11-02T00:00:00Z' },
   ];
   const ranked = rankThreads('file:///Users/me/site/index.html', threads, PROJECTS);
-  assert.deepEqual(ranked.map(thread => [thread.threadId, thread.suggested, thread.settled]), [
-    ['site-open', true, false],
-    ['other-open', false, false],
-    ['site-settled', true, true],
+  assert.deepEqual(ranked.map(thread => [thread.threadId, thread.suggested]), [
+    ['site-open', true],
+    ['other-open', false],
   ]);
 });
 
@@ -81,7 +80,7 @@ test('T3 endpoints must be the MCP URL over HTTPS or loopback HTTP', () => {
   assert.throws(() => t3Endpoint('http://127.0.0.1:3773/mcp?token=x'), /ending in \/mcp/);
 });
 
-test('a nudge queues one fixed message into the chosen thread with a retry key', async () => {
+test('without screenshots, a nudge queues the message into the chosen thread with a retry key', async () => {
   const { connection, calls, cleanup } = await connectionWith((name, args) => ({
     threadId: args.threadId, messageId: 'm1', runId: 'r1', status: 'queued', delivery: 'queued',
   }));
@@ -89,7 +88,7 @@ test('a nudge queues one fixed message into the chosen thread with a retry key',
     connection.save({ endpoint: 'http://127.0.0.1:3773/mcp', tokens: { access_token: 'secret', token_type: 'bearer' } });
     const result = await connection.nudge({ threadId: 'thread-site', pageUrl: 'file:///Users/me/site/index.html', requestId: 'abc12345' });
 
-    assert.deepEqual(result, { scope: 'file:///Users/me/site/*', threadId: 'thread-site', delivery: 'queued', status: 'queued' });
+    assert.deepEqual(result, { scope: 'file:///Users/me/site/*', threadId: 'thread-site', delivery: 'queued', status: 'queued', screenshotCount: 0 });
     assert.deepEqual(calls, [{
       endpoint: 'http://127.0.0.1:3773/mcp',
       token: 'secret',
@@ -136,39 +135,199 @@ test('thread suggestions read T3 threads across projects', async () => {
     const result = await connection.threadsFor('http://localhost:5173/');
     assert.equal(result.scope, 'http://localhost:5173/*');
     assert.equal(result.threads[0].threadId, 'thread-app');
-    assert.deepEqual(calls.find(call => call.name === 't3_thread_list').args, { allProjects: true, limit: 50 });
+    assert.deepEqual(calls.find(call => call.name === 't3_thread_list').args, { allProjects: true, limit: 100 });
   } finally {
     await cleanup();
   }
 });
 
-test('only the extension can reach T3 routes; local web pages are refused', async () => {
+const PIXEL_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+async function serverWithAnnotations(t3) {
   const { LocalAnnotationsServer } = await import('../lib/server.js');
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'waypoint-t3-server-'));
+  const annotationsFile = path.join(directory, 'annotations.json');
+  await writeFile(annotationsFile, JSON.stringify([
+    {
+      id: 'waypoint_1750000000000_heading01',
+      url: 'http://localhost:3000/pricing',
+      comment: 'Make this heading quieter',
+      status: 'pending',
+      created_at: '2026-12-01T10:00:00Z',
+      selector: 'main > h2',
+      element_context: { tag: 'h2', classes: ['title'], text: 'Plans' },
+      screenshot: { data_url: PIXEL_PNG },
+    },
+    { id: 'waypoint_1750000000000_resolved1', url: 'http://localhost:3000/', comment: 'Done already', status: 'resolved' },
+    { id: 'waypoint_1750000000000_otherapp1', url: 'http://localhost:4000/', comment: 'Other project', status: 'pending' },
+  ]));
+  const server = new LocalAnnotationsServer({ annotationsFile, attachmentRoot: path.join(directory, 'attachments'), t3 });
+  const listener = server.app.listen(0, '127.0.0.1');
+  await new Promise(resolve => listener.once('listening', resolve));
+  const base = `http://127.0.0.1:${listener.address().port}`;
+  const post = (route, body, origin = `chrome-extension://${'a'.repeat(32)}`) => fetch(`${base}${route}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) },
+    body: JSON.stringify(body),
+  });
+  return {
+    post,
+    cleanup: async () => {
+      listener.close();
+      await rm(directory, { recursive: true, force: true });
+    },
+  };
+}
+
+test('only the extension can reach T3 routes; local web pages are refused', async () => {
   const sent = [];
   const t3 = {
     status: () => ({ connected: true, endpoint: 'http://127.0.0.1:3773/mcp' }),
     threadsFor: async () => ({ scope: 'http://localhost:3000/*', threads: [] }),
     nudge: async args => { sent.push(args); return { threadId: args.threadId, delivery: 'queued' }; },
   };
-  const server = new LocalAnnotationsServer({ t3 });
-  const listener = server.app.listen(0, '127.0.0.1');
-  await new Promise(resolve => listener.once('listening', resolve));
-  const base = `http://127.0.0.1:${listener.address().port}`;
-  const nudge = origin => fetch(`${base}/api/t3/nudge`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) },
-    body: JSON.stringify({ threadId: 'thread-site', page: 'http://localhost:3000/', requestId: 'abc12345' }),
-  });
+  const { post, cleanup } = await serverWithAnnotations(t3);
+  const body = { threadId: 'thread-site', page: 'http://localhost:3000/', requestId: 'abc12345' };
   try {
-    assert.equal((await nudge('http://localhost:3000')).status, 403);
-    assert.equal((await nudge(null)).status, 403);
+    assert.equal((await post('/api/t3/nudge', body, 'http://localhost:3000')).status, 403);
+    assert.equal((await post('/api/t3/nudge', body, null)).status, 403);
+    assert.equal((await post('/api/t3/draft', { page: 'http://localhost:3000/' }, 'http://localhost:3000')).status, 403);
     assert.equal(sent.length, 0);
 
-    const accepted = await nudge(`chrome-extension://${'a'.repeat(32)}`);
-    assert.equal(accepted.status, 200);
-    assert.deepEqual(sent, [{ threadId: 'thread-site', pageUrl: 'http://localhost:3000/', requestId: 'abc12345' }]);
+    assert.equal((await post('/api/t3/nudge', body)).status, 200);
+    assert.equal(sent.length, 1);
   } finally {
-    listener.close();
+    await cleanup();
+  }
+});
+
+test('the draft carries the pending comments of the page project, and the send attaches their screenshots', async () => {
+  const sent = [];
+  const t3 = { nudge: async args => { sent.push(args); return { threadId: args.threadId, screenshotCount: args.screenshots.length }; } };
+  const { post, cleanup } = await serverWithAnnotations(t3);
+  try {
+    const draft = await (await post('/api/t3/draft', { page: 'http://localhost:3000/pricing' })).json();
+    assert.deepEqual(draft.annotationIds, ['waypoint_1750000000000_heading01']);
+    assert.equal(draft.screenshotCount, 1);
+    assert.match(draft.message, /Make this heading quieter/);
+    assert.match(draft.message, /<h2\.title> "Plans"/);
+    assert.doesNotMatch(draft.message, /Done already|Other project/);
+
+    const edited = `${draft.message}\nAlso keep the spacing.`;
+    const response = await post('/api/t3/nudge', {
+      threadId: 'thread-site', page: 'http://localhost:3000/pricing', requestId: 'abc12345', message: edited, annotationIds: draft.annotationIds,
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).annotationCount, 1);
+    assert.equal(sent[0].message, edited);
+    assert.equal(sent[0].screenshots.length, 1);
+    assert.equal(sent[0].screenshots[0].mimeType, 'image/png');
+    assert.equal(sent[0].screenshots[0].name, 'waypoint-image-1.png');
+    assert.ok((await stat(sent[0].screenshots[0].path)).size > 0);
+  } finally {
+    await cleanup();
+  }
+});
+
+test('mark done resolves the sent annotations only after T3 accepts the message', async () => {
+  const sent = [];
+  let accept = false;
+  const t3 = { nudge: async args => {
+    if (!accept) throw new Error('T3 is unreachable');
+    sent.push(args);
+    return { threadId: args.threadId };
+  } };
+  const { post, cleanup } = await serverWithAnnotations(t3);
+  const body = { threadId: 'thread-site', page: 'http://localhost:3000/pricing', requestId: 'abc12345', markDone: true };
+  const pendingIds = async () => (await (await post('/api/t3/draft', { page: 'http://localhost:3000/' })).json()).annotationIds ?? [];
+  try {
+    const draft = await (await post('/api/t3/draft', { page: 'http://localhost:3000/' })).json();
+    assert.equal(draft.markDoneCount, 1);
+    assert.match(draft.markDoneMessage, /nothing to claim or resolve/);
+
+    assert.equal((await post('/api/t3/nudge', body)).status, 500);
+    assert.deepEqual(await pendingIds(), ['waypoint_1750000000000_heading01']);
+
+    accept = true;
+    const response = await (await post('/api/t3/nudge', { ...body, requestId: 'abc12346' })).json();
+    assert.equal(response.doneCount, 1);
+    assert.match(sent[0].message, /nothing to claim or resolve/);
+    assert.deepEqual(await pendingIds(), []);
+  } finally {
+    await cleanup();
+  }
+});
+
+test('sending with nothing pending in the project is refused before reaching T3', async () => {
+  const sent = [];
+  const { post, cleanup } = await serverWithAnnotations({ nudge: async args => { sent.push(args); return {}; } });
+  try {
+    const response = await post('/api/t3/nudge', { threadId: 'thread-site', page: 'http://localhost:5555/', requestId: 'abc12345' });
+    assert.equal(response.status, 400);
+    assert.equal(sent.length, 0);
+  } finally {
+    await cleanup();
+  }
+});
+
+function uploadingConnection({ failUpload = false } = {}) {
+  return connectionWith((name, args) => {
+    if (name === 't3_attachment_prepare_upload') {
+      return { attachmentId: `pending-${args.upload.name}`, uploadUrl: `http://127.0.0.1:3773/api/attachments/upload/${args.upload.name}` };
+    }
+    if (name === 't3_thread_send_attachments') return { threadId: args.threadId, status: 'queued' };
+    return {};
+  }).then(context => {
+    const uploads = [];
+    context.connection.fetch = async (url, options) => {
+      uploads.push({ url: String(url), type: options.headers['Content-Type'], bytes: options.body.byteLength });
+      return { ok: !failUpload, status: failUpload ? 500 : 204 };
+    };
+    return { ...context, uploads };
+  });
+}
+
+async function screenshotFile() {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'waypoint-shot-'));
+  const file = path.join(directory, 'shot.png');
+  await writeFile(file, Buffer.from(PIXEL_PNG.split(',')[1], 'base64'));
+  return { path: file, mimeType: 'image/png', name: 'waypoint-image-1.png' };
+}
+
+test('screenshots upload to T3 first, then go out with the message in one send', async () => {
+  const { connection, calls, uploads, cleanup } = await uploadingConnection();
+  try {
+    connection.save({ endpoint: 'http://127.0.0.1:3773/mcp', tokens: { access_token: 'secret', token_type: 'bearer' } });
+    const shot = await screenshotFile();
+    const request = { threadId: 'thread-site', pageUrl: 'http://localhost:3000/', requestId: 'abc12345', message: 'Fix the heading', screenshots: [shot] };
+    const [first, retry] = await Promise.all([connection.nudge(request), connection.nudge(request)]);
+
+    assert.equal(first.screenshotCount, 1);
+    assert.equal(retry, first);
+    assert.deepEqual(uploads, [{ url: 'http://127.0.0.1:3773/api/attachments/upload/waypoint-image-1.png', type: 'image/png', bytes: 68 }]);
+    assert.deepEqual(calls.map(call => call.name), ['t3_attachment_prepare_upload', 't3_thread_send_attachments']);
+    assert.deepEqual(calls[1].args, {
+      threadId: 'thread-site',
+      message: 'Fix the heading',
+      attachments: [{ type: 'image', name: 'waypoint-image-1.png', mimeType: 'image/png', sizeBytes: 68, id: 'pending-waypoint-image-1.png' }],
+    });
+  } finally {
+    await cleanup();
+  }
+});
+
+test('a failed screenshot upload discards what was prepared and sends nothing', async () => {
+  const { connection, calls, cleanup } = await uploadingConnection({ failUpload: true });
+  try {
+    connection.save({ endpoint: 'http://127.0.0.1:3773/mcp', tokens: { access_token: 'secret', token_type: 'bearer' } });
+    const shot = await screenshotFile();
+    await assert.rejects(
+      connection.nudge({ threadId: 'thread-site', pageUrl: 'http://localhost:3000/', requestId: 'abc12345', message: 'x', screenshots: [shot] }),
+      /screenshot upload/,
+    );
+    assert.deepEqual(calls.map(call => call.name), ['t3_attachment_prepare_upload', 't3_attachment_discard']);
+  } finally {
+    await cleanup();
   }
 });
 

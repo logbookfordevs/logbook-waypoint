@@ -137,7 +137,7 @@ Survey → optional Inspect → Claim → implement → Resolve or Release
 
 Survey returns compact context intended to be sufficient for normal implementation. Inspect is the optional equivalent of opening DevTools when layout, cascade, placement, source identity, or relationships between Targets remain ambiguous.
 
-If you work in T3 Code, run `waypoint t3 login --url <MCP URL>` once, turn on **Settings → Send to T3 Code**, and use the toolbar's **Send to T3** button to ask a thread to read every pending annotation in the project; see [Nudge a T3 Code thread](CLI_GUIDE.md#nudge-a-t3-code-thread).
+If you work in T3 Code, run `waypoint t3 login --url <MCP URL>` once, turn on **Settings → Send to T3 Code**, and use the toolbar's **Send to T3** button to send a thread every pending annotation in the project, with your comments, element details and screenshots; see [Send to a T3 Code thread](CLI_GUIDE.md#send-to-a-t3-code-thread).
 
 If your agent has no skill support or no shell, use **Copy** and paste into the chat instead. See the [Agent CLI guide](CLI_GUIDE.md) for concrete commands, lifecycle behavior, and the command reference.
 
