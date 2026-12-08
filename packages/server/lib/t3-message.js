@@ -109,13 +109,6 @@ export function isNote(annotation) {
     && annotation.variant_request === undefined;
 }
 
-function footer({ tracked, done }) {
-  if (!tracked) return 'These are notes, marked done in Waypoint once sent; nothing to claim or resolve.';
-  const lifecycle = 'Use the waypoint skill: claim each listed ID before editing, resolve it when done.';
-  const rest = done ? ' Entries without an ID are notes, marked done once sent.' : '';
-  return `${lifecycle}${rest} \`waypoint inspect <id>\` has the full captured context.`;
-}
-
 export function composeT3Message({ scope, annotations }) {
   const screenshots = [];
   const detailed = annotations.slice(0, MAX_DETAILED_ANNOTATIONS);
@@ -158,7 +151,9 @@ export function composeT3Message({ scope, annotations }) {
     lines.push('');
   }
 
-  lines.push(footer({ tracked: doneIds.length < annotations.length, done: doneIds.length > 0 }));
+  if (doneIds.length < annotations.length) {
+    lines.push('Use the waypoint skill: claim each listed ID before editing, resolve it when done. `waypoint inspect <id>` has the full captured context.');
+  }
 
   return {
     message: lines.join('\n'),

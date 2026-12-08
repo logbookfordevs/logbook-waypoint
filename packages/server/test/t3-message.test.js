@@ -87,7 +87,7 @@ test('notes on quoted text carry only the quote and the comment, with no lifecyc
   assert.match(message, /1\. on \/report\.html/);
   assert.match(message, /- On "Camera Settings1 → Focus Area" in <p\.lede> · `main > p`/);
   assert.doesNotMatch(message, /`waypoint_1750000000000_note0000[12]`/);
-  assert.match(message, /These are notes, marked done in Waypoint once sent; nothing to claim or resolve\./);
+  assert.doesNotMatch(message, /waypoint skill/);
 });
 
 test('tasks keep their IDs next to notes, and a note with a Design Action stays a task', () => {
@@ -98,5 +98,5 @@ test('tasks keep their IDs next to notes, and a note with a Design Action stays 
   assert.match(message, /^Waypoint · 1 pending annotation, 1 note · /);
   assert.match(message, /1\. `waypoint_1750000000000_note00001` on/);
   assert.match(message, /2\. on \/report\.html/);
-  assert.match(message, /Entries without an ID are notes, marked done once sent\./);
+  assert.match(message, /claim each listed ID before editing, resolve it when done\./);
 });

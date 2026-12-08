@@ -244,7 +244,7 @@ test('notes are marked done only after T3 accepts the message', async () => {
   try {
     const draft = await (await post('/api/t3/draft', { page: 'http://localhost:3000/' })).json();
     assert.equal(draft.noteCount, 1);
-    assert.match(draft.message, /nothing to claim or resolve/);
+    assert.doesNotMatch(draft.message, /waypoint skill/);
 
     assert.equal((await post('/api/t3/nudge', body)).status, 500);
     assert.deepEqual(await pendingIds(), ['waypoint_1750000000000_heading01']);
@@ -252,7 +252,7 @@ test('notes are marked done only after T3 accepts the message', async () => {
     accept = true;
     const response = await (await post('/api/t3/nudge', { ...body, requestId: 'abc12346' })).json();
     assert.equal(response.doneCount, 1);
-    assert.match(sent[0].message, /nothing to claim or resolve/);
+    assert.doesNotMatch(sent[0].message, /waypoint skill/);
     assert.deepEqual(await pendingIds(), []);
   } finally {
     await cleanup();
