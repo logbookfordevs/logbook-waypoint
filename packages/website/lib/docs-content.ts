@@ -102,6 +102,7 @@ export const documentationPages: DocumentationPage[] = [
         paragraphs: [
           'Start with a small, visible change. Choose Annotate in the Waypoint toolbar, then select the button, heading, or other element that needs attention. That selected element is the Annotation’s Target.',
           'Write the outcome you want: “Change this button label to Save changes. Keep its current size and position.” Save the Annotation, then open the Queue to find it. You do not need Design Actions or Variants for an ordinary request.',
+          'For feedback on the words themselves, such as a question on a lesson, select the passage while the toolbar is showing and choose Annotate beside it. The note keeps the passage highlighted with a pin, and Track as task keeps it Pending for an agent.',
         ],
       },
       {
@@ -250,7 +251,7 @@ export const documentationPages: DocumentationPage[] = [
       {
         heading: 'Send work to a T3 Code thread',
         paragraphs: [
-          'If you use T3 Code, Waypoint can make the read request for you. Connect once with the MCP URL from T3 Settings → Connections, and approve Full access in T3 when your agent threads run in full access; a lower grant cannot send into them.',
+          'If you use T3 Code, Waypoint can send your Annotations straight into a thread. Connect once with the MCP URL from T3 Settings → Connections, and approve Full access in T3 when your agent threads run in full access; a lower grant cannot send into them.',
           'Then turn on Settings → Send to T3 Code in the extension. The toolbar’s Send to T3 button lists your open T3 threads, with threads from the page’s T3 project first. Pick one and Send: Waypoint sends every pending Annotation in the project, each comment with its element, selector, viewport and element edits, plus up to eight Target screenshots as images. Open Message in the picker to review or edit the text first. Notes left on selected text arrive with their quoted passage and are marked done once sent, so the agent only answers them.',
           'The agent can start from the message and claims each Annotation through the waypoint CLI, which still has the full captured context. waypoint t3 logout revokes the sign-in in T3 and forgets it on your computer.',
         ],
