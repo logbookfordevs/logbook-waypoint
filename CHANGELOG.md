@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Next Release
 
+## [0.3.2] - 2026-12-16
+
 ### Changed
 - **Send to T3** now sends the annotations themselves instead of a read request: each comment with its element, selector, viewport, source hint and element edits, plus up to eight Target screenshots as images. The agent can start working from the message without running the CLI first. Open **Message** in the picker to review or edit the text before sending. The thread list shows only open threads; settled ones are left out.
 

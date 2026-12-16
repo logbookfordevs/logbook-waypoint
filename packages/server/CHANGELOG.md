@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Next Release
 
+## [0.3.2] - 2026-12-16
+
 ### Changed
 - The T3 send now composes the message from the project's Pending Annotations (comment, element, selector, viewport, source hint and element edits) and uploads up to eight Target screenshots to T3 as image attachments. `POST /api/t3/draft` returns the message for review, and `POST /api/t3/nudge` accepts an edited `message` with the drafted `annotationIds`. Both stay extension-only. A repeated request with the same retry key reuses the first attempt, and uploads are discarded when the send fails.
 - Notes (`note: true`, anchored by a Target `text_quote`) are listed in the T3 message with their quoted passage and no ID, and are resolved by Waypoint once T3 accepts the message. `waypoint read` summaries include `note` and each Target's `quote`.
