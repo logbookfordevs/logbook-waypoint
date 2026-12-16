@@ -45,6 +45,8 @@ const CONTENT_MODULES = [
   'content/modules/inspection-mode.js',
   'content/modules/keyboard-target.js',
   'content/modules/variant-picker.js',
+  'content/modules/text-quote.js',
+  'content/modules/text-notes.js',
   'content/modules/annotation-popover.js',
   'content/modules/queue-panel.js',
   'content/modules/t3-picker.js',

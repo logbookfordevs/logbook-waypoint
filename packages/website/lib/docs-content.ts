@@ -102,6 +102,7 @@ export const documentationPages: DocumentationPage[] = [
         paragraphs: [
           'Start with a small, visible change. Choose Annotate in the Waypoint toolbar, then select the button, heading, or other element that needs attention. That selected element is the Annotation’s Target.',
           'Write the outcome you want: “Change this button label to Save changes. Keep its current size and position.” Save the Annotation, then open the Queue to find it. You do not need Design Actions or Variants for an ordinary request.',
+          'For feedback on the words themselves, such as a question on a lesson, select the passage while the toolbar is showing and choose Annotate beside it. The note keeps the passage highlighted with a pin, and Track as task keeps it Pending for an agent.',
         ],
       },
       {
@@ -250,9 +251,9 @@ export const documentationPages: DocumentationPage[] = [
       {
         heading: 'Send work to a T3 Code thread',
         paragraphs: [
-          'If you use T3 Code, Waypoint can make the read request for you. Connect once with the MCP URL from T3 Settings → Connections, and approve Full access in T3 when your agent threads run in full access; a lower grant cannot send into them.',
-          'Then turn on Settings → Send to T3 Code in the extension. The toolbar’s Send to T3 button lists your T3 threads, with threads from the page’s T3 project first and settled threads last. Pick one and Send: Waypoint queues a short message asking that thread to read every pending Annotation in the project. It waits for any running turn and never interrupts one.',
-          'The message names only the project scope and the read command, so the agent still reads your work through the waypoint CLI. waypoint t3 logout revokes the sign-in in T3 and forgets it on your computer.',
+          'If you use T3 Code, Waypoint can send your Annotations straight into a thread. Connect once with the MCP URL from T3 Settings → Connections, and approve Full access in T3 when your agent threads run in full access; a lower grant cannot send into them.',
+          'Then turn on Settings → Send to T3 Code in the extension. The toolbar’s Send to T3 button lists your open T3 threads, with threads from the page’s T3 project first. Pick one and Send: Waypoint sends every pending Annotation in the project, each comment with its element, selector, viewport and element edits, plus up to eight Target screenshots as images. Open Message in the picker to review or edit the text first. Notes left on selected text arrive with their quoted passage and are marked done once sent, so the agent only answers them.',
+          'The agent can start from the message and claims each Annotation through the waypoint CLI, which still has the full captured context. waypoint t3 logout revokes the sign-in in T3 and forgets it on your computer.',
         ],
         code: 'waypoint t3 login --url <MCP URL from T3 Settings → Connections>\nwaypoint t3 status',
       },
@@ -411,7 +412,7 @@ export const documentationPages: DocumentationPage[] = [
         heading: 'Loopback by default',
         paragraphs: [
           'The Waypoint server binds to IPv4 loopback by default. Annotation data and local JSON persistence remain on the developer machine, and the website never attempts to discover or connect to a visitor’s local server.',
-          'The server contacts T3 Code only after you run waypoint t3 login. Only the Waypoint extension can trigger a send; web pages, including localhost apps, are refused. A send carries the project scope URL and nothing captured from the page, and T3’s own permission level still applies.',
+          'The server contacts T3 Code only after you run waypoint t3 login. Only the Waypoint extension can trigger a send; web pages, including localhost apps, are refused. A send carries the project’s pending comments, element details and Target screenshots to the T3 environment you signed in to, and T3’s own permission level still applies.',
         ],
       },
       {

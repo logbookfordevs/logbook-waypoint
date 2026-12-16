@@ -12,6 +12,14 @@ _Avoid_: Waypoint, comment, ticket
 The portable identity and captured context of the page or element associated with an Annotation.
 _Avoid_: selector, node, element reference
 
+**Text Quote**:
+The selected passage that anchors a Target, kept with a little surrounding text so it can be found again after the page changes.
+_Avoid_: selection, highlight, excerpt
+
+**Note**:
+An Annotation on a Text Quote that needs no agent lifecycle: Waypoint marks it Resolved once it is sent to a T3 thread.
+_Avoid_: comment, untracked annotation, lightweight annotation
+
 **Target Set**:
 The two or more Targets that belong to one shared Annotation.
 _Avoid_: annotation group, linked annotations, multi-pin group

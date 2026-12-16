@@ -62,6 +62,12 @@ Waypoint places a numbered pin beside the Target and adds the request to the Que
 
 A comment is not required when the Annotation already contains a meaningful element edit or image attachment. A text-only edit receives the label **Text content edit** so its pin and Queue row remain understandable.
 
+### Leave a note on text
+
+For feedback about the words rather than the interface, such as a question on a lesson, select the passage while the Waypoint toolbar is showing and choose **Annotate** beside the selection. Write your note and save it with **Save** or Cmd/Ctrl+Enter.
+
+The passage stays highlighted with a numbered pin, and selecting the pin reopens the note to edit or delete it. A note needs no agent bookkeeping: when you send it to T3 Code, Waypoint marks it done itself. Turn on **Track as task** when the passage needs a real change, such as rewording it; the note then stays Pending until an agent resolves it.
+
 ### Annotate several related Targets together
 
 When the same feedback applies to several places on one page, create one shared
@@ -137,7 +143,7 @@ Survey → optional Inspect → Claim → implement → Resolve or Release
 
 Survey returns compact context intended to be sufficient for normal implementation. Inspect is the optional equivalent of opening DevTools when layout, cascade, placement, source identity, or relationships between Targets remain ambiguous.
 
-If you work in T3 Code, run `waypoint t3 login --url <MCP URL>` once, turn on **Settings → Send to T3 Code**, and use the toolbar's **Send to T3** button to ask a thread to read every pending annotation in the project; see [Nudge a T3 Code thread](CLI_GUIDE.md#nudge-a-t3-code-thread).
+If you work in T3 Code, run `waypoint t3 login --url <MCP URL>` once, turn on **Settings → Send to T3 Code**, and use the toolbar's **Send to T3** button to send a thread every pending annotation in the project, with your comments, element details and screenshots; see [Send to a T3 Code thread](CLI_GUIDE.md#send-to-a-t3-code-thread).
 
 If your agent has no skill support or no shell, use **Copy** and paste into the chat instead. See the [Agent CLI guide](CLI_GUIDE.md) for concrete commands, lifecycle behavior, and the command reference.
 

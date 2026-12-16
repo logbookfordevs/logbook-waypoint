@@ -297,8 +297,14 @@ class WaypointAnnotationsBackground {
             .catch(error => sendResponse({ success: false, error: error.message }));
           break;
 
+        case 't3Draft':
+          this.t3.draft(sender?.tab?.url)
+            .then(result => sendResponse({ success: true, ...result }))
+            .catch(error => sendResponse({ success: false, error: error.message }));
+          break;
+
         case 't3Nudge':
-          this.t3.send(sender?.tab?.url, request.threadId)
+          this.t3.send(sender?.tab?.url, request.threadId, { message: request.message, annotationIds: request.annotationIds })
             .then(result => sendResponse({ success: true, ...result }))
             .catch(error => sendResponse({ success: false, error: error.message }));
           break;
@@ -1476,6 +1482,8 @@ class WaypointAnnotationsBackground {
           'content/modules/inspection-mode.js',
           'content/modules/keyboard-target.js',
           'content/modules/variant-picker.js',
+          'content/modules/text-quote.js',
+          'content/modules/text-notes.js',
           'content/modules/annotation-popover.js',
           'content/modules/queue-panel.js',
           'content/modules/t3-picker.js',

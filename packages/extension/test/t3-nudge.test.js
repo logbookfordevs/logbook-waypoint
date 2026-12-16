@@ -87,3 +87,22 @@ test('an unreachable Waypoint server explains how to start it', async () => {
   });
   await assert.rejects(nudge.threads('http://localhost:3000/'), /waypoint start/);
 });
+
+test('drafting syncs first so the message reflects annotations made moments ago', async () => {
+  const draft = { scope: 'http://localhost:3000/*', message: 'Waypoint · 1 pending annotation', annotationIds: ['a1'], screenshotCount: 0 };
+  const { nudge, requests, events } = await loadNudge({ responses: [[200, draft]] });
+
+  const result = await nudge.draft('http://localhost:3000/account');
+
+  assert.deepEqual(events, ['sync', 'fetch']);
+  assert.deepEqual(requests, [{ url: 'http://127.0.0.1:3846/api/t3/draft', method: 'POST', body: { page: 'http://localhost:3000/account' } }]);
+  assert.equal(result.message, draft.message);
+});
+
+test('an edited message and its drafted annotations travel with the send', async () => {
+  const { nudge, requests } = await loadNudge({ responses: [[200, { scope: 'http://localhost:3000/*', threadId: 'thread-site' }]] });
+
+  await nudge.send('http://localhost:3000/', 'thread-site', { message: 'Edited', annotationIds: ['a1'] });
+
+  assert.deepEqual(requests[0].body, { threadId: 'thread-site', page: 'http://localhost:3000/', requestId: 'request0001', message: 'Edited', annotationIds: ['a1'] });
+});

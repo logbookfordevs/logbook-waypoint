@@ -49,6 +49,7 @@ console.log('[Waypoint] content.js loaded');
     WaypointBadgeManager.init();
     WaypointInspectionMode.init();
     WaypointAnnotationPopover.init();
+    WaypointTextNotes.init();
     await WaypointJournal.init();
     await WaypointToolbar.init();
 
@@ -250,7 +251,7 @@ console.log('[Waypoint] content.js loaded');
     });
 
     // Annotation updated
-    WaypointEvents.on('annotation:updated', ({ id, comment, pending_changes, css, design_intent, variant_intent }) => {
+    WaypointEvents.on('annotation:updated', ({ id, comment, pending_changes, css, design_intent, variant_intent, note }) => {
       localSaveCount++;
       const idx = annotations.findIndex(a => a.id === id);
       if (idx !== -1) {
@@ -259,6 +260,7 @@ console.log('[Waypoint] content.js loaded');
         if (css !== undefined) updates.css = css;
         if (design_intent !== undefined) updates.design_intent = design_intent;
         if (variant_intent !== undefined) updates.variant_intent = variant_intent;
+        if (note !== undefined) updates.note = note;
         annotations[idx] = WaypointDesignIntent.applyUpdate(annotations[idx], updates);
       }
     });
