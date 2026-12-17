@@ -60,7 +60,7 @@ function createHarness(annotations, {
   });
   context.globalThis = context;
   root.host = { style: { setProperty: () => {} } };
-  context.WaypointShadowHost = { getRoot: () => root };
+  context.WaypointShadowHost = { getRoot: () => root, isVisible: () => true };
   context.WaypointThemeManager = { getPreference: () => 'system' };
   context.WaypointExportCodec = {
     createExportEnvelope: (selectedAnnotations, options) => ({
@@ -88,7 +88,6 @@ function createHarness(annotations, {
     saveBadgeColor: async () => {},
     getCustomShortcut: async () => null,
     checkServerStatus: async () => ({ connected: true }),
-    getToolbarPosition: async () => null,
     getSkipDeleteConfirm: async () => true,
     hasCurrentSiteAccess: async () => siteAccess,
     requestOptionalSitePermission: async () => true,
@@ -155,6 +154,7 @@ async function openQueue(annotations, options) {
   vm.runInContext(targetsSource, harness.context, { filename: 'annotation-targets.js' });
   vm.runInContext(pageSource, harness.context, { filename: 'annotation-page.js' });
   vm.runInContext(queuePanelSource, harness.context, { filename: 'queue-panel.js' });
+  vm.runInContext(await readFile(new URL('../public/content/modules/keyboard-shortcuts.js', import.meta.url), 'utf8'), harness.context, { filename: 'keyboard-shortcuts.js' });
   vm.runInContext(toolbarSource, harness.context, { filename: 'floating-toolbar.js' });
   await harness.context.WaypointToolbar.init();
   harness.context.WaypointInspectionMode = { isActive: () => Boolean(options?.annotationModeActive) };
@@ -317,12 +317,34 @@ test('settings organize page setup as a Route Logbook without hiding utility act
   const utilityRows = [...root.querySelectorAll('.waypoint-settings-utility-row')]
     .map(row => [...row.querySelectorAll('button')].map(button => button.textContent.trim()));
 
-  assert.deepEqual(sectionTitles, ['Connection', 'Capture', 'Workflow']);
+  assert.deepEqual(sectionTitles, ['Connection', 'Capture', 'Workflow', 'Keyboard']);
   assert.deepEqual(utilityRows, [
     ['Data & Storage', 'Documentation'],
     ['Import annotations', 'Export annotations'],
   ]);
   assert.match(root.querySelector('.waypoint-close-overlay').textContent, /Close Logbook Waypoint/);
+});
+
+test('keyboard shortcuts drive the toolbar buttons and respect their disabled or hidden state', async () => {
+  const { clipboardWrites, context, root } = await openQueue([]);
+  assert.notEqual(root.querySelector('.waypoint-queue-panel'), null);
+
+  assert.equal(context.WaypointToolbar.runShortcut('queue'), true);
+  assert.equal(root.querySelector('.waypoint-queue-panel'), null);
+
+  assert.equal(context.WaypointToolbar.runShortcut('copy'), false, 'copy is disabled with nothing to copy');
+  assert.equal(context.WaypointToolbar.runShortcut('t3'), false, 'Send to T3 is hidden until enabled');
+  assert.equal(clipboardWrites.length, 0);
+});
+
+test('toolbar tooltips teach the shortcut for each action', async () => {
+  const { root } = await openQueue([]);
+  const tipFor = selector => root.querySelector(`${selector} .waypoint-toolbar-tip`).textContent;
+
+  assert.match(tipFor('.waypoint-tb-annotate'), /Annotate.*\u2325A/);
+  assert.match(tipFor('.waypoint-tb-queue'), /Queue.*\u2325Q/);
+  assert.equal(root.querySelector('.waypoint-tb-queue').getAttribute('aria-keyshortcuts'), 'Alt+Q');
+  assert.doesNotMatch(tipFor('.waypoint-tb-delete'), /\u2325/);
 });
 
 test('settings expose disclosure state, semantic context, and named pin colors', async () => {

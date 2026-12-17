@@ -111,6 +111,25 @@ test('toolbar switches modes directly without opening the journal picker and ret
   assert.equal(h.root.querySelector('.waypoint-journal-panel [data-mode]'), null);
 });
 
+test('mode switch is icon-only with accessible names, and the keyboard toggle flips between modes', async () => {
+  const h = await harness();
+  const controls = [...h.root.querySelectorAll('.waypoint-journal-mode-switch [data-mode]')];
+
+  assert.deepEqual(controls.map(control => control.getAttribute('aria-label')), ['Agent', 'Journal']);
+  assert.ok(controls.every(control => control.querySelector('svg')));
+  assert.ok(controls.every(control => !control.firstChild.textContent));
+
+  const startedInJournal = h.ctx.WaypointJournal.isActive();
+  assert.equal(h.ctx.WaypointJournal.toggleMode(), true);
+  await h.flush();
+  assert.equal(h.ctx.WaypointJournal.isActive(), !startedInJournal);
+  assert.equal(h.root.querySelector('[data-mode="journal"]').getAttribute('aria-pressed'), String(!startedInJournal));
+
+  h.ctx.WaypointJournal.toggleMode();
+  await h.flush();
+  assert.equal(h.ctx.WaypointJournal.isActive(), startedInJournal);
+});
+
 test('journal notes stay open across click-away and reload, and hide together without changing saved data', async () => {
   const h = await harness();
   await h.click('Journal'); h.ctx.WaypointJournal.openMenu(); await createJournal(h);
@@ -242,6 +261,7 @@ test('first journal pen click creates a collection and resumes selection without
   h.ctx.navigator.platform = 'MacIntel';
   h.ctx.chrome.runtime.getURL = path => path;
   h.ctx.WaypointTheme = { get: () => 'light' };
+  vm.runInContext(await readFile(new URL('../public/content/modules/keyboard-shortcuts.js', import.meta.url), 'utf8'), h.ctx);
   vm.runInContext(await readFile(new URL('../public/content/modules/floating-toolbar.js', import.meta.url), 'utf8'), h.ctx);
   await h.ctx.WaypointToolbar.init();
   const pen = h.root.querySelector('.waypoint-toolbar .waypoint-tb-annotate');

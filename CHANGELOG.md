@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Next Release
 
+### Changed
+- The Waypoint toolbar is now a dock at the bottom center of the page, always in the same place while Waypoint is open. It no longer drags; collapse it to Thelu or press ⌥H to get it out of the way. Panels and tooltips open upward from it, and the Variant dock and multi-target tray sit above it.
+- The Agent and Journal switch shows icons instead of words, with the names in tooltips and for screen readers.
+
+### Added
+- Option (Alt) shortcuts work while the page has focus and you are not typing: ⌥A starts or stops pinning, ⌥J switches Agent and Journal, ⌥Q opens the Queue or Journals, ⌥C copies all, ⌥T sends to T3, and ⌥H hides or shows Waypoint. Toolbar tooltips show each shortcut, and **Settings → Keyboard** lists them. Your recorded hotkey still works as an extra pin key.
+
 ## [0.3.2] - 2026-12-16
 
 ### Changed
