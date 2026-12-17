@@ -11,6 +11,7 @@ var WAYPOINT_STYLES = `
 
 /* ===== Theme tokens (light default) ===== */
 :host {
+  --waypoint-dock-clearance: 76px;
   --waypoint-surface: #e9e1d3;
   --waypoint-surface-1: #f3ede3;
   --waypoint-text-primary: #211d19;
@@ -1032,8 +1033,12 @@ input, textarea { caret-color: var(--waypoint-selection); }
 /* ===== Floating toolbar ===== */
 .waypoint-toolbar {
   position: fixed;
-  top: 24px;
-  right: 24px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin-inline: auto;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -1054,17 +1059,9 @@ input, textarea { caret-color: var(--waypoint-selection); }
   box-shadow: 0 14px 34px rgba(35, 46, 40, 0.18), 0 3px 7px rgba(35, 46, 40, 0.1);
 }
 
-.waypoint-toolbar.dragging {
-  cursor: grabbing;
-  box-shadow: 0 8px 40px rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.1);
-}
-
-.waypoint-toolbar.dragging .waypoint-toolbar-drag-handle {
-  cursor: grabbing;
-}
-
 .waypoint-toolbar-btn[hidden] { display: none; }
-.waypoint-tb-t3[aria-expanded="true"] .waypoint-toolbar-tip { display: none; }
+.waypoint-tb-t3[aria-expanded="true"] .waypoint-toolbar-tip,
+.waypoint-tb-settings[aria-expanded="true"] .waypoint-toolbar-tip { display: none; }
 
 .waypoint-toolbar-btn {
   display: flex;
@@ -1157,32 +1154,6 @@ input, textarea { caret-color: var(--waypoint-selection); }
   display: block !important;
 }
 
-/* Drag handle (vertical bar) */
-.waypoint-toolbar-drag-handle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 4px;
-  cursor: grab;
-}
-
-.waypoint-toolbar-drag-handle::after {
-  content: '';
-  width: 4px;
-  height: 20px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(180deg, #bd9348 0 2px, transparent 2px 5px);
-  transition: background 0.15s ease;
-}
-
-.waypoint-toolbar-drag-handle:hover::after {
-  background: var(--waypoint-text-secondary);
-}
-
-.waypoint-toolbar-drag-handle:active {
-  cursor: grabbing;
-}
-
 /* Server status dot */
 .waypoint-status-dot {
   width: 8px;
@@ -1265,7 +1236,7 @@ input, textarea { caret-color: var(--waypoint-selection); }
 /* Toolbar tooltip */
 .waypoint-toolbar-tip {
   position: absolute;
-  top: calc(100% + 8px);
+  bottom: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
   background: var(--waypoint-tooltip-bg);
@@ -1280,9 +1251,70 @@ input, textarea { caret-color: var(--waypoint-selection); }
   transition: opacity 0.15s ease, visibility 0.15s ease;
 }
 
-.waypoint-toolbar-btn:hover .waypoint-toolbar-tip {
+.waypoint-toolbar-btn:hover .waypoint-toolbar-tip,
+.waypoint-journal-mode:hover .waypoint-toolbar-tip {
   opacity: 1;
   visibility: visible;
+}
+
+.waypoint-toolbar-tip kbd {
+  font: 600 10px/1 var(--waypoint-font-mono, ui-monospace, monospace);
+  padding: 2px 4px;
+  margin-left: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.waypoint-shortcut-list {
+  display: grid;
+  margin: 2px 0 10px;
+  padding: 0 14px;
+}
+
+.waypoint-shortcut-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 34px;
+  padding: 5px 0;
+}
+
+.waypoint-shortcut-list > div + div {
+  border-top: 1px solid color-mix(in srgb, var(--waypoint-outline) 60%, transparent);
+}
+
+.waypoint-shortcut-list dt {
+  min-width: 0;
+  color: var(--waypoint-text-primary);
+  font-size: var(--waypoint-type-support);
+  line-height: 1.4;
+}
+
+.waypoint-shortcut-list dd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--waypoint-text-secondary);
+  font-size: var(--waypoint-type-support);
+}
+
+.waypoint-shortcut-list kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--waypoint-outline);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--waypoint-surface-1);
+  color: var(--waypoint-text-primary);
+  font: 600 11px/1 var(--waypoint-font-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
 }
 
 /* ===== Queue panel ===== */
@@ -2289,7 +2321,7 @@ input, textarea { caret-color: var(--waypoint-selection); }
 .waypoint-target-selection-tray {
   position: fixed;
   inset-inline-start: 50%;
-  bottom: 24px;
+  bottom: var(--waypoint-dock-clearance);
   z-index: 12;
   display: grid;
   grid-template-columns: auto minmax(110px, 1fr) auto auto;
@@ -2578,13 +2610,11 @@ input, textarea { caret-color: var(--waypoint-selection); }
 
 @media (max-width: 480px) {
   .waypoint-toolbar {
-    top: max(8px, env(safe-area-inset-top));
-    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
     max-width: calc(100vw - 16px);
   }
   .waypoint-toolbar-inner { min-width: 0; flex-wrap: wrap; }
   .waypoint-toolbar-btn { width: 28px; flex-shrink: 0; }
-  .waypoint-journal-mode { padding-inline: 6px; }
   .waypoint-settings-dropdown {
     width: min(320px, calc(100vw - 16px));
   }
@@ -2605,7 +2635,7 @@ input, textarea { caret-color: var(--waypoint-selection); }
 .waypoint-variant-dock {
   position: fixed;
   left: 50%;
-  bottom: 16px;
+  bottom: var(--waypoint-dock-clearance);
   z-index: 11;
   display: flex;
   flex-direction: column;
@@ -2820,7 +2850,9 @@ WAYPOINT_STYLES += `
   outline: 2px solid var(--waypoint-selection); outline-offset: 3px;
 }
 .waypoint-journal-mode-switch { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: var(--waypoint-secondary-btn-bg); }
-.waypoint-journal-mode { font-size: var(--waypoint-type-support); font-weight: 500; height: 28px; padding: 0 8px; border: 0; background: transparent; border-radius: 7px; white-space: nowrap; }
+.waypoint-journal-mode { position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; border-radius: 7px; color: var(--waypoint-text-secondary); }
+.waypoint-journal-mode:hover { background: var(--waypoint-surface-hover); color: var(--waypoint-text-primary); }
+.waypoint-journal-mode svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .waypoint-journal-mode[aria-pressed="true"] { background: var(--waypoint-selection); color: var(--waypoint-on-selection); }
 .waypoint-journal-mode:focus-visible { outline-offset: -2px; }
 .waypoint-journal-panel, .waypoint-journal-note {

@@ -1,5 +1,4 @@
-// Floating navigation toolbar — always visible, bottom-right by default
-// Draggable, collapsible, position persisted to storage
+// Bottom-centered toolbar dock — always visible while Waypoint is open, collapsible
 // Settings dropdown with theme toggle, server status, clear-on-copy
 
 var WaypointToolbar = (() => {
@@ -33,8 +32,7 @@ var WaypointToolbar = (() => {
   }
 
   const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-  const defaultShortcutHint = isMac ? '\u2303\u21E7.' : 'Ctrl+Shift+.';
-  let shortcutHint = defaultShortcutHint;
+  let shortcutHint = null;
   let customShortcut = null;
 
   const ICONS = {
@@ -98,7 +96,6 @@ var WaypointToolbar = (() => {
     await refreshServerStatus();
 
     buildToolbar(root);
-    await restorePosition();
 
     // Listen for events
     WaypointEvents.on('journal:changed', updateUI);
@@ -137,28 +134,28 @@ var WaypointToolbar = (() => {
       </button>
       <div class="waypoint-toolbar-inner">
         <div class="waypoint-toolbar-divider"></div>
-        <button class="waypoint-toolbar-btn waypoint-tb-annotate" title="Annotate (${shortcutHint})">
+        <button class="waypoint-toolbar-btn waypoint-tb-annotate" aria-label="Annotate" aria-keyshortcuts="${WaypointShortcuts.aria('annotate')}">
           ${ICONS.annotate}
-          <span class="waypoint-toolbar-tip">Annotate</span>
+          ${tip('Annotate', annotateHint())}
         </button>
-        <button class="waypoint-toolbar-btn waypoint-tb-copy" title="Copy all annotations" disabled>
+        <button class="waypoint-toolbar-btn waypoint-tb-copy" aria-label="Copy all annotations" aria-keyshortcuts="${WaypointShortcuts.aria('copy')}" disabled>
           ${ICONS.copy}
-          <span class="waypoint-toolbar-tip">Copy all</span>
+          ${tip('Copy all', WaypointShortcuts.hint('copy'))}
         </button>
-        <button class="waypoint-toolbar-btn waypoint-tb-t3" title="Send to T3" aria-haspopup="dialog" aria-expanded="false" ${t3Enabled ? '' : 'hidden'}>
+        <button class="waypoint-toolbar-btn waypoint-tb-t3" aria-label="Send to T3" aria-keyshortcuts="${WaypointShortcuts.aria('t3')}" aria-haspopup="dialog" aria-expanded="false" ${t3Enabled ? '' : 'hidden'}>
           ${ICONS.send}
-          <span class="waypoint-toolbar-tip">Send to T3</span>
+          ${tip('Send to T3', WaypointShortcuts.hint('t3'))}
         </button>
-        <button class="waypoint-toolbar-btn waypoint-tb-queue" title="Open Queue">
+        <button class="waypoint-toolbar-btn waypoint-tb-queue" aria-label="Open Queue" aria-keyshortcuts="${WaypointShortcuts.aria('queue')}">
           ${ICONS.queue}
-          <span class="waypoint-toolbar-tip">Queue</span>
+          ${tip('Queue', WaypointShortcuts.hint('queue'))}
         </button>
-        <button class="waypoint-toolbar-btn waypoint-tb-delete" title="Delete all annotations" disabled>
+        <button class="waypoint-toolbar-btn waypoint-tb-delete" aria-label="Delete all annotations" disabled>
           ${ICONS.trash}
-          <span class="waypoint-toolbar-tip">Delete all</span>
+          ${tip('Delete all')}
         </button>
-        <div class="waypoint-toolbar-drag-handle" title="Drag to move"></div>
-        <button class="waypoint-toolbar-btn waypoint-tb-settings" title="Settings" aria-expanded="false" aria-controls="waypoint-settings-dropdown">
+        <div class="waypoint-toolbar-divider"></div>
+        <button class="waypoint-toolbar-btn waypoint-tb-settings" aria-label="Settings" aria-expanded="false" aria-controls="waypoint-settings-dropdown">
           ${ICONS.settings}
           <span class="waypoint-toolbar-tip">Settings</span>
         </button>
@@ -168,7 +165,6 @@ var WaypointToolbar = (() => {
     root.appendChild(toolbarEl);
     globalThis.WaypointJournal?.attachToolbar(toolbarEl);
     wireButtons();
-    setupDrag();
     updateUI();
   }
 
@@ -416,12 +412,25 @@ var WaypointToolbar = (() => {
             </div>
             <button class="waypoint-toggle waypoint-clear-on-copy-toggle ${clearOnCopy ? 'on' : ''}" type="button" aria-label="Clear annotations after copying" aria-pressed="${clearOnCopy}"></button>
           </div>
+        </section>
+
+        <section class="waypoint-settings-section">
+          <h2 class="waypoint-settings-section-title">Keyboard</h2>
+          <dl class="waypoint-shortcut-list">
+            ${WaypointShortcuts.BINDINGS.map(binding => `
+              <div><dt>${escapeHTML(binding.label)}</dt><dd><kbd>${escapeHTML(WaypointShortcuts.hint(binding.action))}</kbd></dd></div>
+            `).join('')}
+            <div><dt>Add Targets to one Annotation</dt><dd><kbd>${isMac ? '\u21E7' : 'Shift'}</kbd><span>+ click</span></dd></div>
+          </dl>
           <div class="waypoint-settings-item">
             <div class="waypoint-settings-item-left">
               ${ICONS.keyboard}
-              <span>Trigger hotkey</span>
+              <div>
+                <span>Extra pin hotkey</span>
+                <div class="waypoint-setting-description">Optional, in addition to ${escapeHTML(WaypointShortcuts.hint('annotate'))}</div>
+              </div>
             </div>
-            <button class="waypoint-shortcut-btn" type="button">${escapeHTML(shortcutHint)}</button>
+            <button class="waypoint-shortcut-btn" type="button">${escapeHTML(shortcutHint || 'Record')}</button>
           </div>
         </section>
 
@@ -559,7 +568,7 @@ var WaypointToolbar = (() => {
       if (recording) {
         // Cancel recording
         recording = false;
-        shortcutBtn.textContent = shortcutHint;
+        shortcutBtn.textContent = shortcutHint || 'Record';
         shortcutBtn.classList.remove('recording');
         return;
       }
@@ -588,6 +597,7 @@ var WaypointToolbar = (() => {
         recording = false;
         document.removeEventListener('keydown', onKey, true);
         activeRecordingCleanup = null;
+        updateUI();
         WaypointAPI.saveCustomShortcut(sc);
       }
 
@@ -1106,8 +1116,8 @@ var WaypointToolbar = (() => {
     const annotateBtn = toolbarEl.querySelector('.waypoint-tb-annotate');
     if (annotateBtn) {
       annotateBtn.classList.toggle('active', isAnnotating);
-      annotateBtn.innerHTML = (isAnnotating ? ICONS.stop : ICONS.annotate) +
-        `<span class="waypoint-toolbar-tip">${isAnnotating ? 'Stop' : 'Annotate'} (${shortcutHint})</span>`;
+      annotateBtn.setAttribute('aria-label', isAnnotating ? 'Stop annotating' : 'Annotate');
+      annotateBtn.innerHTML = (isAnnotating ? ICONS.stop : ICONS.annotate) + tip(isAnnotating ? 'Stop' : 'Annotate', annotateHint());
     }
 
     // Enable/disable copy + delete, badge on copy
@@ -1115,8 +1125,8 @@ var WaypointToolbar = (() => {
     const totalCount = journaling ? WaypointJournal.count() : annotationCount + styleAnnotationCount;
     const queueBtn = toolbarEl.querySelector('.waypoint-tb-queue');
     if (queueBtn) {
-      queueBtn.title = journaling ? 'Journals' : 'Open Queue';
-      queueBtn.innerHTML = (journaling ? ICONS.book : ICONS.queue) + `<span class="waypoint-toolbar-tip">${journaling ? 'Journals' : 'Queue'}</span>`;
+      queueBtn.setAttribute('aria-label', journaling ? 'Open Journals' : 'Open Queue');
+      queueBtn.innerHTML = (journaling ? ICONS.book : ICONS.queue) + tip(journaling ? 'Journals' : 'Queue', WaypointShortcuts.hint('queue'));
     }
     const copyBtn = toolbarEl.querySelector('.waypoint-tb-copy');
     const deleteBtn = toolbarEl.querySelector('.waypoint-tb-delete');
@@ -1124,12 +1134,10 @@ var WaypointToolbar = (() => {
       copyBtn.disabled = !journaling && totalCount === 0;
       const copyLabel = journaling ? 'Copy journal screenshot' : 'Copy all annotations';
       copyBtn.setAttribute('aria-label', copyLabel);
-      if (journaling) copyBtn.removeAttribute('title');
-      else copyBtn.title = copyLabel;
       copyBtn.innerHTML = (journaling ? ICONS.camera : ICONS.copy) +
         (totalCount > 0 ? `<span class="waypoint-toolbar-count">${journaling ? totalCount : annotationCount}</span>` : '') +
         (!journaling && styleAnnotationCount > 0 ? `<span class="waypoint-toolbar-style-count">${styleAnnotationCount}</span>` : '') +
-        (journaling ? '' : '<span class="waypoint-toolbar-tip">Copy all</span>');
+        tip(journaling ? 'Copy screenshot' : 'Copy all', WaypointShortcuts.hint('copy'));
     }
     if (deleteBtn) deleteBtn.disabled = totalCount === 0;
     toolbarEl.querySelector('.waypoint-tb-t3')?.toggleAttribute('hidden', !t3Enabled || journaling);
@@ -1198,78 +1206,6 @@ var WaypointToolbar = (() => {
       return;
     }
     WaypointEvents.emit('annotation:edit', { annotation, element, targetElements, targetIndex });
-  }
-
-  // --- Drag ---
-
-  function setupDrag() {
-    let isDragging = false;
-    let didDrag = false;
-    let startX, startY, startLeft, startTop;
-    const DRAG_THRESHOLD = 4;
-
-    toolbarEl.addEventListener('mousedown', (e) => {
-      if (e.target.closest('.waypoint-toolbar-btn') && !e.target.closest('.waypoint-tb-collapse')) return;
-
-      isDragging = true;
-      didDrag = false;
-      toolbarEl.classList.add('dragging');
-      const rect = toolbarEl.getBoundingClientRect();
-      startX = e.clientX;
-      startY = e.clientY;
-      startLeft = rect.left;
-      startTop = rect.top;
-
-      e.preventDefault();
-    });
-
-    document.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-
-      if (!didDrag && (Math.abs(dx) > DRAG_THRESHOLD || Math.abs(dy) > DRAG_THRESHOLD)) {
-        didDrag = true;
-      }
-
-      const newRight = window.innerWidth - (startLeft + toolbarEl.offsetWidth) - dx;
-      const newTop = startTop + dy;
-
-      const clampedRight = Math.max(8, Math.min(newRight, window.innerWidth - toolbarEl.offsetWidth - 8));
-      const clampedTop = Math.max(8, Math.min(newTop, window.innerHeight - toolbarEl.offsetHeight - 8));
-
-      toolbarEl.style.right = `${clampedRight}px`;
-      toolbarEl.style.top = `${clampedTop}px`;
-    });
-
-    document.addEventListener('mouseup', () => {
-      if (!isDragging) return;
-      isDragging = false;
-      toolbarEl.classList.remove('dragging');
-
-      if (didDrag) {
-        WaypointAPI.saveToolbarPosition({
-          right: toolbarEl.style.right,
-          top: toolbarEl.style.top
-        });
-      }
-    });
-
-    // Suppress click on collapse button if it was actually a drag
-    toolbarEl.querySelector('.waypoint-tb-collapse').addEventListener('click', (e) => {
-      if (didDrag) {
-        e.stopImmediatePropagation();
-        didDrag = false;
-      }
-    }, true);
-  }
-
-  async function restorePosition() {
-    const pos = await WaypointAPI.getToolbarPosition();
-    if (pos && toolbarEl) {
-      toolbarEl.style.right = pos.right;
-      toolbarEl.style.top = pos.top;
-    }
   }
 
   // --- Delete confirm ---
@@ -1577,6 +1513,36 @@ var WaypointToolbar = (() => {
 
   function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
+  function tip(label, shortcut = '') {
+    const kbd = shortcut ? ` <kbd>${escapeHTML(shortcut)}</kbd>` : '';
+    return `<span class="waypoint-toolbar-tip">${escapeHTML(label)}${kbd}</span>`;
+  }
+
+  function annotateHint() {
+    return shortcutHint || WaypointShortcuts.hint('annotate');
+  }
+
+  const SHORTCUT_BUTTONS = {
+    copy: '.waypoint-tb-copy',
+    queue: '.waypoint-tb-queue',
+    t3: '.waypoint-tb-t3',
+  };
+
+  function runShortcut(action) {
+    if (action === 'annotate') {
+      WaypointInspectionMode.toggleFromShortcut();
+      return true;
+    }
+    if (!toolbarEl || !WaypointShadowHost.isVisible()) return false;
+    if (action === 'mode') return Boolean(globalThis.WaypointJournal?.toggleMode());
+
+    const button = toolbarEl.querySelector(SHORTCUT_BUTTONS[action]);
+    if (!button || button.hidden || button.disabled) return false;
+    if (isCollapsed) toggleCollapse();
+    button.click();
+    return true;
+  }
+
   function formatShortcut(sc) {
     const parts = [];
     if (sc.ctrlKey) parts.push(isMac ? '\u2303' : 'Ctrl');
@@ -1750,6 +1716,7 @@ var WaypointToolbar = (() => {
 
   return {
     init,
+    runShortcut,
     openDataStorage: (tab = 'agent') => { if (!settingsDropdown) openSettings(); return showDataStorage(tab); },
     createExportEnvelope: (...args) => WaypointExportCodec.createExportEnvelope(...args),
     normalizeImportEnvelope: (...args) => WaypointExportCodec.normalizeImportEnvelope(...args),

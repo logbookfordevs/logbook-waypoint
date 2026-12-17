@@ -45,6 +45,8 @@ var WaypointJournal = (() => {
     close: 'm6 6 12 12M6 18 18 6',
     eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
     eyeOff: 'M10.7 5.1A10 10 0 0 1 22 12a13 13 0 0 1-1.7 2.7M14.1 14.2a3 3 0 0 1-4.3-4.3M17.5 17.5A10 10 0 0 1 2 12a13 13 0 0 1 4.5-5.5M2 2l20 20',
+    agent: 'M12 8V4H8M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM2 14h2M20 14h2M15 13v2M9 13v2',
+    journal: 'M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4M2 6h4M2 10h4M2 14h4M2 18h4M21.4 5.6a2.1 2.1 0 0 0-3-3l-5 5a2 2 0 0 0-.5.9l-.8 2.8a.5.5 0 0 0 .6.6l2.8-.8a2 2 0 0 0 .9-.5Z',
   };
   function iconButton(label, icon, action) {
     const control = button('', action, 'waypoint-journal-icon');
@@ -700,9 +702,15 @@ var WaypointJournal = (() => {
     modeButton = element('div', 'waypoint-journal-mode-switch');
     modeButton.setAttribute('role', 'group');
     modeButton.setAttribute('aria-label', 'Annotation mode');
+    const shortcut = globalThis.WaypointShortcuts?.hint('mode') || '';
     for (const [value, label] of [['agent', 'Agent'], ['journal', 'Journal']]) {
-      const control = button(label, () => setMode(value), 'waypoint-journal-mode');
+      const control = iconButton(label, value, () => setMode(value));
+      control.classList.replace('waypoint-journal-icon', 'waypoint-journal-mode');
+      control.removeAttribute('title');
       control.dataset.mode = value;
+      const tip = element('span', 'waypoint-toolbar-tip', `${label} mode`);
+      if (shortcut) tip.append(' ', element('kbd', '', shortcut));
+      control.appendChild(tip);
       modeButton.appendChild(control);
     }
     visibilityButton = iconButton('Hide journal', 'eye', toggleVisibility);
@@ -781,5 +789,10 @@ var WaypointJournal = (() => {
     }, 300);
     refresh();
   }
-  return { init, isActive, attachToolbar, count: () => entries().length, renderStorage, openMenu, closePanel, clear, copy };
+  function toggleMode() {
+    if (busy) return false;
+    setMode(mode === 'journal' ? 'agent' : 'journal');
+    return true;
+  }
+  return { init, isActive, toggleMode, attachToolbar, count: () => entries().length, renderStorage, openMenu, closePanel, clear, copy };
 })();

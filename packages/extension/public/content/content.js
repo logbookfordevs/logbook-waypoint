@@ -93,12 +93,7 @@ console.log('[Waypoint] content.js loaded');
           break;
 
         case 'toggleOverlay':
-          WaypointShadowHost.toggle();
-          if (WaypointShadowHost.isVisible()) {
-            WaypointEvents.emit('overlay:opened');
-          } else {
-            WaypointEvents.emit('overlay:closed');
-          }
+          toggleOverlay();
           sendResponse({ success: true, visible: WaypointShadowHost.isVisible() });
           break;
 
@@ -137,6 +132,11 @@ console.log('[Waypoint] content.js loaded');
       }
       return true;
     });
+  }
+
+  function toggleOverlay() {
+    WaypointShadowHost.toggle();
+    WaypointEvents.emit(WaypointShadowHost.isVisible() ? 'overlay:opened' : 'overlay:closed');
   }
 
   // --- SPA route change detection ---
@@ -225,7 +225,17 @@ console.log('[Waypoint] content.js loaded');
       if (customShortcut && matchesShortcut(e, customShortcut)) {
         e.preventDefault();
         WaypointInspectionMode.toggleFromShortcut();
+        return;
       }
+
+      const action = WaypointShortcuts.actionFor(e);
+      if (!action) return;
+      if (action === 'visibility') {
+        e.preventDefault();
+        toggleOverlay();
+        return;
+      }
+      if (WaypointToolbar.runShortcut(action)) e.preventDefault();
     });
   }
 

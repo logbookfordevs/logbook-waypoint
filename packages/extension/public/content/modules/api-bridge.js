@@ -447,21 +447,6 @@ var WaypointAPI = (() => {
     } catch { /* ignore */ }
   }
 
-  async function getToolbarPosition() {
-    try {
-      const r = await chrome.storage.local.get(['waypointToolbarPos']);
-      return r.waypointToolbarPos || null;
-    } catch {
-      return null;
-    }
-  }
-
-  async function saveToolbarPosition(pos) {
-    try {
-      await chrome.storage.local.set({ waypointToolbarPos: pos });
-    } catch { /* ignore */ }
-  }
-
   async function getToolbarCollapsed() {
     try {
       const r = await chrome.storage.local.get(['waypointToolbarCollapsed']);
@@ -605,8 +590,6 @@ var WaypointAPI = (() => {
     saveShowTargetControls,
     getAnnotationExperienceExpanded,
     saveAnnotationExperienceExpanded,
-    getToolbarPosition,
-    saveToolbarPosition,
     getToolbarCollapsed,
     saveToolbarCollapsed,
     getClearOnCopy,
