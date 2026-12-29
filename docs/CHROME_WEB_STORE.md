@@ -56,6 +56,7 @@ Waypoint includes:
 - element-aware visual Annotations;
 - multi-Target requests;
 - optional screenshots and image attachments;
+- short tab recordings you can preview and download;
 - local Queue persistence and recovery;
 - explicit Pending, Claimed, Resolved, and Discarded history;
 - Design Actions and requested Variants; and
@@ -99,7 +100,7 @@ server.
 
 Waypoint uses the active tab only when the user invokes the extension, so it can
 identify the current page, enable or control the Annotation interface there,
-and capture the visible tab for a requested Journal screenshot.
+and capture the visible tab for a requested screenshot.
 
 **storage**
 

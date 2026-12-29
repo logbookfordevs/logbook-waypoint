@@ -2900,10 +2900,20 @@ WAYPOINT_STYLES += `
 }
 .waypoint-journal-drawing { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 44; overflow: hidden; }
 .waypoint-journal-drawing path { fill: none; stroke: var(--waypoint-selection); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:host([data-waypoint-journal-capture]) * { transition: none !important; }
 :host([data-waypoint-journal-capture]) .waypoint-toolbar,
 :host([data-waypoint-journal-capture]) .waypoint-toolbar-tip,
 :host([data-waypoint-journal-capture]) .waypoint-journal-panel,
 :host([data-waypoint-journal-capture]) .waypoint-queue-panel,
+:host([data-waypoint-journal-capture]) .waypoint-t3-panel,
+:host([data-waypoint-journal-capture]) .waypoint-popover-anchor,
+:host([data-waypoint-journal-capture]) .waypoint-popover-anchor *,
+:host([data-waypoint-journal-capture]) .waypoint-target-highlight,
+:host([data-waypoint-journal-capture]) .waypoint-note-composer,
+:host([data-waypoint-journal-capture]) .waypoint-note-bubble,
+:host([data-waypoint-journal-capture]) .waypoint-clip-panel,
+:host([data-waypoint-journal-capture]) .waypoint-target-selection-tray,
+:host([data-waypoint-journal-capture]) .waypoint-variant-dock,
 :host([data-waypoint-journal-capture]) .waypoint-toast,
 :host([data-waypoint-journal-capture]) .waypoint-scope-controls,
 :host([data-waypoint-journal-capture]) .waypoint-highlight { visibility: hidden !important; }
@@ -3001,4 +3011,29 @@ WAYPOINT_STYLES += `
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+`;
+
+WAYPOINT_STYLES += `
+:host([data-waypoint-recording]) *:not(.waypoint-clip-countdown, .waypoint-clip-countdown *) { visibility: hidden !important; }
+.waypoint-clip-countdown {
+  position: fixed; left: 50%; bottom: 16px; z-index: 120; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(420px, calc(100vw - 24px));
+  padding: 12px 18px; border: 1px solid var(--waypoint-outline); border-radius: 14px;
+  background: var(--waypoint-surface-1); color: var(--waypoint-text-secondary);
+  box-shadow: 0 10px 28px rgba(35, 46, 40, 0.14); font-size: var(--waypoint-type-support); line-height: 1.45;
+}
+.waypoint-clip-countdown strong { min-width: 1ch; color: var(--waypoint-text-primary); font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.waypoint-clip-countdown kbd { color: var(--waypoint-text-primary); font: inherit; font-weight: 700; }
+.waypoint-clip-panel {
+  position: fixed; left: 50%; bottom: var(--waypoint-dock-clearance); z-index: 100; transform: translateX(-50%);
+  display: grid; gap: 10px; width: min(480px, calc(100vw - 24px)); padding: 14px 16px;
+  border-radius: var(--waypoint-radius-md); background: var(--waypoint-surface-1); color: var(--waypoint-text-secondary);
+  box-shadow: 0 18px 50px rgba(35, 46, 40, 0.2), 0 3px 10px rgba(35, 46, 40, 0.1);
+  pointer-events: auto; font-size: var(--waypoint-type-support); line-height: 1.45;
+}
+.waypoint-clip-panel h2 { margin: 0; color: var(--waypoint-text-primary); font-size: var(--waypoint-type-title); font-weight: 700; }
+.waypoint-clip-panel p { margin: 0; font-variant-numeric: tabular-nums; }
+.waypoint-clip-panel video { display: block; width: 100%; max-height: min(320px, 45vh); border-radius: 8px; background: #000; }
+.waypoint-clip-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.waypoint-clip-actions button:focus-visible { outline: 2px solid var(--waypoint-highlight); outline-offset: 2px; }
 `;

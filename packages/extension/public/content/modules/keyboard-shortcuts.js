@@ -10,6 +10,8 @@ var WaypointShortcuts = (() => {
     { action: 'queue', code: 'KeyQ', label: 'Open Queue or Journals' },
     { action: 'copy', code: 'KeyC', label: 'Copy all' },
     { action: 't3', code: 'KeyT', label: 'Send to T3' },
+    { action: 'screenshot', code: 'KeyS', label: 'Copy a screenshot' },
+    { action: 'record', code: 'KeyR', label: 'Record or finish a clip' },
     { action: 'visibility', code: 'KeyH', label: 'Hide or show Waypoint' },
   ];
 

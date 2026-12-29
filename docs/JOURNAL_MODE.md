@@ -43,7 +43,7 @@ In Journal mode the camera button copies a **PNG of the visible viewport** to yo
 
 If Chrome has not granted capture access to the tab, click the Waypoint extension icon once on that tab, then retry. Clipboard permission failures appear in the Journal panel; allow clipboard access and retry. Image copying requires browser clipboard support on a secure page, such as HTTPS or localhost. Controls return after a failed attempt, and notes stay intact.
 
-Agent mode continues to copy Annotation text. Its Clear on copy preference does not clear Journal notes after a screenshot. A copied image remains in your system clipboard and can be pasted into another application at your discretion.
+⌥S (Alt+S) copies the screenshot in either mode. In Agent mode the camera has its own button, and **Copy all** continues to copy Annotation text. Its Clear on copy preference does not clear Journal notes after a screenshot. A copied image remains in your system clipboard and can be pasted into another application at your discretion.
 
 ## Delete notes and manage storage
 

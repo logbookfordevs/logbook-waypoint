@@ -251,6 +251,10 @@ var WaypointTextNotes = (() => {
     window.addEventListener('scroll', hideBubble, { passive: true });
     document.addEventListener('keydown', event => { if (event.key === 'Escape') hideBubble(); });
     WaypointEvents.on('annotations:render', renderHighlights);
+    WaypointEvents.on('clip:active', ({ active }) => {
+      const style = document.querySelector('[data-waypoint-note-highlight]');
+      if (style?.sheet) style.sheet.disabled = active;
+    });
     WaypointEvents.on('overlay:closed', () => {
       hideBubble();
       closeComposer();

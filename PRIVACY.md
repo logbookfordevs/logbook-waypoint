@@ -18,7 +18,9 @@ When you create an Annotation, Waypoint may process and store:
 - image attachments you explicitly add;
 - preferences, Queue state, and Annotation lifecycle history.
 
-Journal mode also stores journal names, note text, original page URLs, target selectors and bounded element context in local extension storage. Journal data is separate from Agent Annotations and is not synchronized to the local server. When you choose the Journal camera button, Waypoint captures the visible page with its notes and drawings and copies a PNG to your system clipboard. It is not uploaded to a Waypoint service. Other applications can receive that image when you paste it.
+Journal mode also stores journal names, note text, original page URLs, target selectors and bounded element context in local extension storage. Journal data is separate from Agent Annotations and is not synchronized to the local server. When you choose the camera button in either mode, Waypoint captures the visible page with its pins, notes, and drawings and copies a PNG to your system clipboard. It is not uploaded to a Waypoint service. Other applications can receive that image when you paste it.
+
+When you record a clip, Chrome asks you to share the current tab. Waypoint holds the video in that page's memory until you download or discard it, or leave the page. It is not stored by the extension, sent to the local server, or uploaded.
 
 Waypoint does not require a Logbook account and does not include advertising,
 analytics, or telemetry.
