@@ -1,6 +1,6 @@
 {
   "name": "@logbookfordevs/waypoint-extension",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Logbook Waypoint browser extension",
   "author": "Leonardo Reis Dias",
