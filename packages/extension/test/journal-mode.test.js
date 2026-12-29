@@ -384,3 +384,28 @@ test('saving new journal notes resumes selection for consecutive pins while edit
   await h.click('Save note');
   assert.equal(selecting, false, 'editing existing notes does not activate the pen');
 });
+
+test('Agent mode has its own screenshot button and explains failures outside the Journal panel', async () => {
+  const h = await harness({ waypointAnnotationModeByHost: { site: 'agent' } });
+  h.ctx.WaypointAPI = new Proxy(h.ctx.WaypointAPI, { get(target, key) { return target[key] || (async () => key === 'checkServerStatus' ? { connected: false } : null); } });
+  h.ctx.WaypointQueuePanel = { close() {} };
+  h.ctx.navigator.platform = 'MacIntel';
+  h.ctx.chrome.runtime.getURL = path => path;
+  for (const name of ['keyboard-shortcuts', 'floating-toolbar']) {
+    vm.runInContext(await readFile(new URL(`../public/content/modules/${name}.js`, import.meta.url), 'utf8'), h.ctx);
+  }
+  h.ctx.WaypointShadowHost.isVisible = () => true;
+  await h.ctx.WaypointToolbar.init();
+  const screenshot = h.root.querySelector('.waypoint-tb-screenshot');
+  assert.equal(screenshot.hasAttribute('hidden'), false);
+
+  h.ctx.navigator.clipboard = undefined;
+  assert.equal(h.ctx.WaypointToolbar.runShortcut('screenshot'), true);
+  await h.flush();
+  assert.equal(h.root.querySelector('.waypoint-journal-panel'), null);
+  assert.match(h.root.querySelector('.waypoint-confirm-backdrop').textContent, /Image copying is unavailable/);
+
+  h.ctx.WaypointJournal.toggleMode();
+  await h.flush();
+  assert.equal(screenshot.hasAttribute('hidden'), true, 'Journal keeps its single camera button');
+});

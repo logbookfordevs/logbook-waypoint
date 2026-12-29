@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Agent and Journal switch shows icons instead of words, with the names in tooltips and for screen readers.
 
 ### Added
+- **Copy a screenshot from Agent mode.** A camera button in the toolbar copies the visible page with its annotation pins as an image, as Journal mode already did. ⌥S does the same in both modes.
+- **Record a clip.** The camcorder button or ⌥R records the current tab for up to 60 seconds, for motion a screenshot cannot show. Waypoint hides itself while recording; finish with ⌥R or Chrome's sharing bar, then preview and download the video. Clips stay on your device and are not attached to Annotations.
+- The Waypoint skill suggests `grabit` for turning a screen recording into stills when an agent cannot watch video.
 - Option (Alt) shortcuts work while the page has focus and you are not typing: ⌥A starts or stops pinning, ⌥J switches Agent and Journal, ⌥Q opens the Queue or Journals, ⌥C copies all, ⌥T sends to T3, and ⌥H hides or shows Waypoint. Toolbar tooltips show each shortcut, and **Settings → Keyboard** lists them. Your recorded hotkey still works as an extra pin key.
 
 ## [0.3.2] - 2026-12-16

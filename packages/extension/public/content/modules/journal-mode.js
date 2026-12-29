@@ -652,7 +652,7 @@ var WaypointJournal = (() => {
       dispose() { if (played) setTimeout(close, 150); else close(); },
     };
   }
-  async function copy() {
+  async function copy({ onError = error => { openMenu(); report(error); } } = {}) {
     if (copying) return false;
     copying = true;
     let image;
@@ -690,7 +690,7 @@ var WaypointJournal = (() => {
       const message = error.name === 'NotAllowedError'
         ? new Error('Could not copy the image. Allow clipboard access for this page, then try again.')
         : error;
-      openMenu(); report(message);
+      onError(message);
       return false;
     } finally {
       sound?.dispose();

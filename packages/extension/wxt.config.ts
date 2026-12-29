@@ -51,6 +51,7 @@ const CONTENT_MODULES = [
   'content/modules/annotation-popover.js',
   'content/modules/queue-panel.js',
   'content/modules/t3-picker.js',
+  'content/modules/clip-recorder.js',
   'content/modules/journal-geometry.js',
   'content/modules/journal-mode.js',
   'content/modules/floating-toolbar.js',

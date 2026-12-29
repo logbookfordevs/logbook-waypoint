@@ -211,7 +211,7 @@ console.log('[Waypoint] content.js loaded');
     });
 
     document.addEventListener('keydown', (e) => {
-      if (WaypointKeyboardTarget.isEditableEvent(e)) return;
+      if (WaypointClipRecorder.isBusy() || WaypointKeyboardTarget.isEditableEvent(e)) return;
 
       // ESC — stop annotation mode
       if (e.key === 'Escape' && WaypointInspectionMode.isActive()) {

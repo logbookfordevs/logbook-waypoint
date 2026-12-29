@@ -96,6 +96,21 @@ Automatic screenshots capture visual context for the selected Target when **Scre
 
 Agents first receive flags indicating that media exists. Image bytes are retrieved separately only when the task actually needs them.
 
+### Copy a screenshot
+
+Choose the camera button in the toolbar, or press **⌥S** (**Alt+S**), to copy the visible page to your clipboard as a PNG. Annotation pins stay in the picture; the toolbar and panels do not.
+
+### Record a clip
+
+Use a clip for motion a screenshot cannot show, such as a flicker, a layout jump, or an animation.
+
+1. Choose **Record a clip** in the toolbar, or press **⌥R** (**Alt+R**), and allow Chrome to share this tab.
+2. After the countdown, reproduce the behavior. Waypoint hides itself so only your page is recorded.
+3. Press **⌥R** again, or stop sharing from Chrome's bar. Recording also stops after 60 seconds.
+4. Preview the clip, then choose **Download**.
+
+Clips have no sound, stay on your device, and are not attached to Annotations; drop the file into your agent's chat yourself. Reloading or leaving the page discards a clip you have not downloaded. A clip can end early if nothing was moving on the page when you stopped. Recording needs `localhost` or an HTTPS page.
+
 ## Work with the Queue
 
 Open **Queue** from the toolbar to review the current route.

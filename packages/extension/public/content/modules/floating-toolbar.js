@@ -55,6 +55,7 @@ var WaypointToolbar = (() => {
     github: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>',
     server: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>',
     database: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v6c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 11v6c0 1.7 4 3 9 3s9-1.3 9-3v-6"/></svg>',
+    record: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>',
     camera: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
     keyboard: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>',
     newspaper: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>',
@@ -142,6 +143,14 @@ var WaypointToolbar = (() => {
           ${ICONS.copy}
           ${tip('Copy all', WaypointShortcuts.hint('copy'))}
         </button>
+        <button class="waypoint-toolbar-btn waypoint-tb-screenshot" aria-label="Copy screenshot" aria-keyshortcuts="${WaypointShortcuts.aria('screenshot')}">
+          ${ICONS.camera}
+          ${tip('Copy screenshot', WaypointShortcuts.hint('screenshot'))}
+        </button>
+        <button class="waypoint-toolbar-btn waypoint-tb-record" aria-label="Record a clip" aria-keyshortcuts="${WaypointShortcuts.aria('record')}">
+          ${ICONS.record}
+          ${tip('Record a clip', WaypointShortcuts.hint('record'))}
+        </button>
         <button class="waypoint-toolbar-btn waypoint-tb-t3" aria-label="Send to T3" aria-keyshortcuts="${WaypointShortcuts.aria('t3')}" aria-haspopup="dialog" aria-expanded="false" ${t3Enabled ? '' : 'hidden'}>
           ${ICONS.send}
           ${tip('Send to T3', WaypointShortcuts.hint('t3'))}
@@ -199,6 +208,26 @@ var WaypointToolbar = (() => {
         WaypointEvents.emit('annotations:cleared', { count: annotations.length });
         await WaypointAPI.deleteAnnotationsByUrl();
       }
+    });
+
+    toolbarEl.querySelector('.waypoint-tb-screenshot').addEventListener('click', async () => {
+      if (isAnnotating) WaypointEvents.emit('inspection:stop');
+      closeSettings();
+      WaypointQueuePanel.close(false);
+      globalThis.WaypointT3Picker?.close(false);
+      const copied = await WaypointJournal.copy({
+        onError: error => showInfoModal('Could not copy the screenshot', error.message),
+      });
+      if (copied) showCopyFeedback('.waypoint-tb-screenshot');
+    });
+
+    toolbarEl.querySelector('.waypoint-tb-record').addEventListener('click', () => {
+      if (isAnnotating) WaypointEvents.emit('inspection:stop');
+      closeSettings();
+      WaypointQueuePanel.close(false);
+      globalThis.WaypointT3Picker?.close(false);
+      globalThis.WaypointJournal?.closePanel();
+      WaypointClipRecorder.start();
     });
 
     toolbarEl.querySelector('.waypoint-tb-t3').addEventListener('click', (event) => {
@@ -1140,6 +1169,11 @@ var WaypointToolbar = (() => {
         tip(journaling ? 'Copy screenshot' : 'Copy all', WaypointShortcuts.hint('copy'));
     }
     if (deleteBtn) deleteBtn.disabled = totalCount === 0;
+    const screenshotBtn = toolbarEl.querySelector('.waypoint-tb-screenshot');
+    if (screenshotBtn) {
+      screenshotBtn.toggleAttribute('hidden', Boolean(journaling));
+      screenshotBtn.innerHTML = ICONS.camera + tip('Copy screenshot', WaypointShortcuts.hint('screenshot'));
+    }
     toolbarEl.querySelector('.waypoint-tb-t3')?.toggleAttribute('hidden', !t3Enabled || journaling);
   }
 
@@ -1160,8 +1194,8 @@ var WaypointToolbar = (() => {
     }
   }
 
-  function showCopyFeedback() {
-    const btn = toolbarEl.querySelector('.waypoint-tb-copy');
+  function showCopyFeedback(selector = '.waypoint-tb-copy') {
+    const btn = toolbarEl.querySelector(selector);
     if (!btn) return;
     btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
     setTimeout(() => { updateUI(); }, 1200);
@@ -1525,6 +1559,8 @@ var WaypointToolbar = (() => {
   const SHORTCUT_BUTTONS = {
     copy: '.waypoint-tb-copy',
     queue: '.waypoint-tb-queue',
+    record: '.waypoint-tb-record',
+    screenshot: '.waypoint-tb-screenshot',
     t3: '.waypoint-tb-t3',
   };
 
@@ -1536,7 +1572,8 @@ var WaypointToolbar = (() => {
     if (!toolbarEl || !WaypointShadowHost.isVisible()) return false;
     if (action === 'mode') return Boolean(globalThis.WaypointJournal?.toggleMode());
 
-    const button = toolbarEl.querySelector(SHORTCUT_BUTTONS[action]);
+    const journaling = globalThis.WaypointJournal?.isActive();
+    const button = toolbarEl.querySelector(SHORTCUT_BUTTONS[action === 'screenshot' && journaling ? 'copy' : action]);
     if (!button || button.hidden || button.disabled) return false;
     if (isCollapsed) toggleCollapse();
     button.click();
