@@ -6,6 +6,7 @@ overrides:
   fast-uri: 3.1.7
   hono: 4.12.25
   ip-address: 10.3.1
+  'linkedom>htmlparser2': 11.0.0
   proxy-addr: 2.0.8
   sharp: 0.35.5
   source-map-js: 1.2.2
